@@ -76,7 +76,7 @@
 
     const left = [
       ['WASD', 'MOVE'], ['MOUSE', 'AIM + FIRE'], ['E', 'LOOT / INTERACT'],
-      ['R', 'RELOAD'], ['Q', 'USE MED-GEL'], ['1 2', 'SWAP WEAPON'],
+      ['R', 'RELOAD'], ['Q', 'USE MED-GEL'], ['1 2', 'SWAP WEAPON'], ['G', 'THROW'],
     ];
     const right = [
       ['SHIFT', 'SPRINT'], ['SPACE', 'DASH'], ['M', 'MUTE SOUND'],
@@ -87,14 +87,14 @@
       F.draw(ctx, label, x + kw + 5, y + 2, { color: P.bone, shadow: 1 });
     };
     for (let i = 0; i < left.length; i++) {
-      keyRow(28, 38 + i * 13, left[i][0], left[i][1]);
-      keyRow(166, 38 + i * 13, right[i][0], right[i][1]);
+      keyRow(28, 36 + i * 11.5, left[i][0], left[i][1]);
+      if (right[i]) keyRow(166, 36 + i * 11.5, right[i][0], right[i][1]);
     }
     rect(ctx, 158, 39, 1, 73, '#1d2940');
     rect(ctx, 28, 117, 264, 1, P.edge);
     rect(ctx, 28, 118, 264, 1, '#070a12');
 
-    const brief = "LOOT CRATES AND SCRAP ARC MACHINES. CALL THE ELEVATOR FROM THE PAD MARKED ON YOUR MINIMAP. HOLD OUT, THEN STAND ON THE PAD TO EXTRACT. DIE AND YOU LOSE HAUL AND GUNS.";
+    const brief = "LOOT CRATES AND SCRAP ARC MACHINES. CALL THE ELEVATOR FROM THE PAD MARKED ON YOUR MINIMAP. HOLD OUT, THEN STAND ON THE PAD TO EXTRACT. DIE AND YOU LOSE HAUL AND GEAR.";
     const lines = F.wrap(brief, 264, 1).split('\n');
     for (let i = 0; i < lines.length; i++) {
       F.draw(ctx, lines[i], 28, 122 + i * 9, { color: i === lines.length - 1 ? P.amber : P.dim });
@@ -388,6 +388,8 @@
       }
       ctx.globalAlpha = 1;
 
+      this.drawFires(ctx, r);
+
       // Ground pickups.
       for (const pk of r.pickups) {
         if (pk.x - cx < -20 || pk.y - cy < -20 || pk.x - cx > VW + 20 || pk.y - cy > VH + 20) continue;
@@ -438,6 +440,7 @@
       // Projectiles.
       for (const b of r.bullets) A.drawPlayerBullet(ctx, b.x, b.y, b);
       for (const b of r.eBullets) A.drawEnemyBullet(ctx, b.x, b.y, t, b.seed);
+      this.drawThrown(ctx, r);
 
       // Particles.
       for (const q of r.particles) {

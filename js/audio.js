@@ -413,6 +413,11 @@
           N(0.08, { vol: 0.14, lp: 1600 });
           T(140, 0.08, { type: 'square', vol: 0.09, slideTo: 70 });
           break;
+        case 'molotov':
+          N(0.05, { vol: 0.14, hp: 3200 });
+          this.noise(0.55, { vol: 0.26, lp: 900, at: t + 0.04 });
+          T(120, 0.3, { type: 'sawtooth', vol: 0.12, slideTo: 40 });
+          break;
         case 'slam':
           N(0.18, { vol: 0.22, lp: 900 });
           T(95, 0.18, { type: 'square', vol: 0.15, slideTo: 38 });

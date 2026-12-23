@@ -63,7 +63,36 @@
   };
 
   const WEAPON_IDS = ['smg', 'rifle', 'shotgun', 'carbine'];
+  // Damage: `impact` when it lands, then `burn` per second to every machine in the fire.
+  const THROWABLES = {
+    MOLOTOV: {
+      name: 'MOLOTOV', color: '#ff7a2f', min: 30, max: 45, // loot value
+      range: 150, cooldown: 0.6, radius: 34, impact: 100, burn: 40, tick: 0.25, duration: 5,
+    },
+  };
+
+  // Every vault holds one of these guns (the first one you aren't carrying, tried in random order,
+  // with the last entry as a fallback) plus this loot and these throwables.
+  const VAULT = {
+    guns: ['carbine', 'shotgun'], fallbackGun: 'rifle',
+    loot: ['MACHINE CORE', 'MACHINE CORE', 'ARC ALLOY', 'ARC ALLOY'],
+    throwables: ['MOLOTOV', 'MOLOTOV', 'MOLOTOV'],
+  };
+
   const FREE_WEAPON = 'smg'; // always in the loadout screen, never lost
+
+  /*
+   * Loadout slots filled from the stash (guns have their own two slots). `items` lists the stash
+   * item names each slot accepts and `carry` is how many go into a raid.
+   */
+  const GEAR_SLOTS = [
+    { id: 'throwable', label: 'THROW', carry: 3, items: [
+      { name: 'MOLOTOV', short: 'MOLOTOV', color: '#ff7a2f', desc: 'BURNS ARC MACHINES. THROW WITH [G].' },
+    ] },
+    { id: 'key', label: 'KEY', carry: 1, items: [
+      { name: 'FOUNDRY KEY', short: 'FOUNDRY', color: '#ffd166', desc: 'OPENS ONE VAULT CRATE. FOUND ON EVERY MAP.' },
+    ] },
+  ];
 
   // Scale spare ammo for every weapon (starting SMG, weapon cases and ammo pickup limits).
   for (const id of WEAPON_IDS) {
@@ -176,6 +205,8 @@
         'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr', // 33
       ],
       spawn: { x: 5.5, y: 29.5 },
+      // Locked vault crate: ARC Foundry, between the two Sentinels.
+      vault: { x: 41, y: 8, key: 'FOUNDRY KEY' },
       crates: [
         // Drop zone
         { x: 2, y: 30, tier: 1, kind: 'supply' },
@@ -302,6 +333,8 @@
         'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr', // 33
       ],
       spawn: { x: 45.5, y: 29.5 },
+      // Locked vault crate: middle of the Cargo Terminal.
+      vault: { x: 41, y: 9, key: 'FOUNDRY KEY' },
       crates: [
         // South Quay
         { x: 42, y: 27, tier: 1, kind: 'supply' },
@@ -389,7 +422,7 @@
   const ELEVATOR_TIME = 24;
 
   window.GameData = {
-    VIEW_W, VIEW_H, RES, TILE, PLAYER_HP_MULT, START_AMMO_MULT, PAL, WEAPONS, WEAPON_IDS, FREE_WEAPON, UPGRADES, ITEMS, ENEMY_DEFS,
+    VIEW_W, VIEW_H, RES, TILE, PLAYER_HP_MULT, START_AMMO_MULT, PAL, WEAPONS, WEAPON_IDS, FREE_WEAPON, GEAR_SLOTS, THROWABLES, VAULT, UPGRADES, ITEMS, ENEMY_DEFS,
     MAPS, ELEVATOR_TIME,
   };
 })();

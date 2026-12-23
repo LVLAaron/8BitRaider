@@ -187,7 +187,10 @@
       add(pad.x * T, pad.y * T, 72, this.padColor(r), pulse, 0.32);
 
       for (const c of r.crates) {
-        if (!c.opened) add(c.x, c.y, 20, c.kind === 'weapon' ? P.teal : P.amber, 0.4, 0.16);
+        if (!c.opened) {
+          if (c.kind === 'vault') add(c.x, c.y, 34, P.gold, 0.6 + 0.12 * Math.sin(t * 2.5), 0.28);
+          else add(c.x, c.y, 20, c.kind === 'weapon' ? P.teal : P.amber, 0.4, 0.16);
+        }
       }
       for (const wp of r.weaponPickups) add(wp.x, wp.y, 28, wp.color, 0.55, 0.3);
       for (const pk of r.pickups) add(pk.x, pk.y, 12, pk.color, 0.55, 0.3);
@@ -196,6 +199,8 @@
       }
       for (const b of r.bullets) add(b.x, b.y, 12, b.color, 0.5, 0.35);
       for (const b of r.eBullets) add(b.x, b.y, 16, P.red, 0.7, 0.45);
+      for (const f of r.fires) add(f.x, f.y, 72, P.orange, 0.85 * Math.min(1, f.life) + 0.08 * Math.sin(t * 17 + f.seed), 0.3);
+      for (const m of r.thrown) add(m.x, m.y - m.z, 24, P.gold, 0.6, 0.35);
       for (const f of r.flashes) add(f.x, f.y, f.radius, f.color, f.life / f.maxLife, 0.4);
       return out;
     },

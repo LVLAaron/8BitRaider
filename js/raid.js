@@ -74,6 +74,7 @@
 
       this.updateBullets(dt);
       this.updateEBullets(dt);
+      this.updateThrowables(dt);
       this.updatePickups(dt);
       this.updateParticles(dt);
       this.updateFloaters(dt);
@@ -360,8 +361,58 @@
       return 'rifle';
     },
 
+    /** Where a gear item would come from: the loadout slot first, then the cheapest one looted this raid. */
+    findGear(slotId, name) {
+      const r = this.raid, packed = r.gear[slotId];
+      if (packed && packed.name === name && packed.count > 0) return { packed };
+      let best = null;
+      for (const it of r.loot) if (it.name === name && (!best || it.value < best.value)) best = it;
+      return best && { looted: best };
+    },
+
+    /** Use one up. Returns false if the player has none. */
+    spendGear(slotId, name) {
+      const r = this.raid, k = this.findGear(slotId, name);
+      if (!k) return false;
+      if (k.packed) k.packed.count--;
+      else {
+        r.loot.splice(r.loot.indexOf(k.looted), 1);
+        r.haul -= k.looted.value;
+      }
+      return true;
+    },
+
+    openVault(crate) {
+      const r = this.raid, p = r.player;
+      if (!this.spendGear('key', crate.key)) {
+        this.addFloater(crate.x, crate.y - 14, 'LOCKED', P.red, 0.9);
+        this.audio.sfx('deny');
+        return;
+      }
+      crate.opened = true;
+      crate.bump = 0.25;
+      this.audio.sfx('open');
+      this.audio.sfx('weapon');
+      this.camShake(2);
+      this.burst(crate.x, crate.y - 2, 18, [P.gold, '#ffffff', '#c77dff'], { speed: [30, 95], life: [0.3, 0.7], size: 1 });
+      this.addFlash(crate.x, crate.y, 70, P.gold, 0.5);
+      this.addFloater(crate.x, crate.y - 14, 'VAULT OPENED', P.gold, 1.2);
+
+      const V = D.VAULT;
+      const free = V.guns.filter((id) => !p.weapons.some((w) => w && w.id === id));
+      const wid = free.length ? free[Math.floor(Math.random() * free.length)] : V.fallbackGun;
+      const def = WEAPONS[wid];
+      r.weaponPickups.push({ x: crate.x, y: crate.y, id: wid, def, color: def.rarityColor, spawnT: 0.3 });
+      V.loot.forEach((name, i) => {
+        this.spawnLootPickup(crate.x, crate.y, D.ITEMS[3].find((it) => it.name === name), 0.28 + i * 0.045);
+      });
+      V.throwables.forEach((name, i) => this.spawnLootPickup(crate.x, crate.y, D.THROWABLES[name], 0.5 + i * 0.045));
+      this.spawnAmmoPickup(crate.x, crate.y, 0.66);
+    },
+
     openCrate(crate) {
       if (crate.opened) return;
+      if (crate.kind === 'vault') { this.openVault(crate); return; }
       crate.opened = true;
       crate.bump = 0.25;
       const r = this.raid, p = r.player;

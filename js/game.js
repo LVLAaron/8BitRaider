@@ -18,6 +18,7 @@
       stash: {}, // item name -> { color, count, total }
       weapons: {}, // weapon id -> how many are owned (the free weapon is never stored)
       loadout: [D.FREE_WEAPON, null],
+      gear: { throwable: null, key: null }, // stash item name picked for each gear slot
     };
   }
 
@@ -38,6 +39,7 @@
       this.menuIndex = 0;
       this.raid = null;
       this.invIndex = 0;
+      this.loadoutSlot = 0;
       this.gunIndex = 0;
       this.results = null;
       this.musicDelay = 0;
@@ -90,6 +92,10 @@
             const lo = [0, 1].map((i) => (D.WEAPON_IDS.includes(o.loadout[i]) ? o.loadout[i] : null));
             if (lo[0] === lo[1]) lo[1] = null;
             if (lo[0] || lo[1]) s.loadout = lo;
+          }
+          for (const g of D.GEAR_SLOTS) {
+            const name = o.gear ? o.gear[g.id] : null;
+            if (g.items.some((it) => it.name === name)) s.gear[g.id] = name;
           }
           if (o.upgrades) {
             for (const id of Object.keys(s.upgrades)) {
@@ -346,6 +352,7 @@
       if (this.raid) {
         this.save.kills = (this.save.kills || 0) + this.raid.kills;
         this.settleWeapons(false);
+        this.settleGear(false);
         this.writeSave();
       }
       this.state = 'menu';
@@ -394,6 +401,7 @@
       if (code === 'KeyR') this.startReload();
       else if (code === 'KeyQ') this.useMed();
       else if (code === 'KeyE') this.tryInteract();
+      else if (code === 'KeyG') this.throwItem();
       else if (code === 'Space') this.tryDash();
       else if (code === 'Digit1' || code === 'Numpad1') this.switchWeapon(0);
       else if (code === 'Digit2' || code === 'Numpad2') this.switchWeapon(1);
@@ -450,6 +458,13 @@
         x: c.x * T + T / 2, y: c.y * T + T / 2, col: c.x, row: c.y,
         tier: c.tier, kind: c.kind, opened: false, seed: i * 1.37, bump: 0,
       }));
+      if (map.vault) {
+        const v = map.vault;
+        crates.push({
+          x: v.x * T + T / 2, y: v.y * T + T / 2, col: v.x, row: v.y,
+          tier: 3, kind: 'vault', key: v.key, opened: false, seed: 0.5, bump: 0,
+        });
+      }
 
       const enemies = map.enemySpawns.map((s, i) => this.makeEnemy(s.type, s.x * T + T / 2, s.y * T + T / 2, { seed: i * 0.77 }));
 
@@ -462,8 +477,9 @@
       const r = {
         map, t: 0, elapsed: 0, kills: 0, haul: 0, loot: [],
         brought: weapons.filter((w) => w && w.id !== D.FREE_WEAPON).map((w) => w.id),
+        gear: this.buildRaidGear(),
         player, enemies, crates, weaponPickups: [],
-        bullets: [], eBullets: [], pickups: [], particles: [], floaters: [],
+        bullets: [], eBullets: [], thrown: [], fires: [], throwCd: 0, pickups: [], particles: [], floaters: [],
         flashes: [], rings: [], scorches: [],
         cam, elevator: { state: 'idle', timer: D.ELEVATOR_TIME, ticks: 99, waveTimer: 0, extractTimer: 0, waveCount: 0 },
         stats: { shots: 0, hits: 0 },
@@ -491,6 +507,8 @@
       const r = this.raid;
       const haul = Math.max(0, Math.floor(r.haul));
       const prevBest = this.save.bestHaul || 0;
+      // Gear leaves the stash first, so the haul's own items can't be mistaken for it.
+      this.settleGear(extracted);
       if (extracted) {
         this.save.extracts = (this.save.extracts || 0) + 1;
         this.stashHaul();
@@ -505,7 +523,7 @@
       const map = r.map || this.getMap();
       for (const z of map.zones) if (z.id === r.zoneId) zoneName = z.name;
       this.results = {
-        extracted, guns, gunsLost: extracted ? 0 : r.brought.length, haul: extracted ? haul : 0, lost: extracted ? 0 : haul,
+        extracted, guns, gearLost: !extracted && this.hasRaidGear(), haul: extracted ? haul : 0, lost: extracted ? 0 : haul,
         newBest: extracted && haul > 0 && haul > prevBest,
         salvage: this.save.salvage, stash: this.getStashValue(), best: this.save.bestHaul, kills: r.kills, time: r.elapsed,
         items: items.slice(0, 6), itemCount: items.length, cause: r.deathCause,

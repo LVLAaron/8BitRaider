@@ -115,6 +115,8 @@
         }
       }
 
+      this.drawThrowableHud(ctx);
+
       /* ---- prompts, indicators, notifications ---- */
       const splash = r.dead || r.extracted;
       if (!splash) this.drawPadArrow(ctx, r, cx, cy);
@@ -218,7 +220,9 @@
       if (!it) return;
       let text = '';
       if (it.type === 'crate') {
-        text = it.crate.kind === 'weapon' ? 'OPEN WEAPON CASE' : 'OPEN CRATE [T' + it.crate.tier + ']';
+        if (it.crate.kind === 'vault') {
+          text = this.findGear('key', it.crate.key) ? 'UNLOCK VAULT [1 KEY]' : 'VAULT: NEEDS ' + it.crate.key;
+        } else text = it.crate.kind === 'weapon' ? 'OPEN WEAPON CASE' : 'OPEN CRATE [T' + it.crate.tier + ']';
       } else if (it.type === 'weapon') {
         text = 'TAKE ' + it.wp.def.name;
       } else if (it.type === 'pad') {
@@ -293,7 +297,7 @@
       const hov2 = this.hoverId === b2.id;
       A.button(ctx, 94, 86, 132, 17, 'RESUME [ESC]', hov1 ? 'hover' : (hov2 ? 'normal' : 'selected'), { accent: P.green });
       A.button(ctx, 94, 107, 132, 17, 'ABANDON RAID [X]', hov2 ? 'hover' : 'normal', { accent: P.red });
-      F.draw(ctx, r.brought.length ? 'FORFEITS HAUL AND GUNS' : 'FORFEITS CURRENT HAUL', 160, 130, { align: 'center', color: P.faint });
+      F.draw(ctx, this.hasRaidGear() ? 'FORFEITS HAUL AND GEAR' : 'FORFEITS CURRENT HAUL', 160, 130, { align: 'center', color: P.faint });
     },
 
     drawResults(ctx) {
@@ -310,7 +314,7 @@
       });
       const sub = ok
         ? (res.guns ? 'HAUL AND GUNS SENT TO YOUR STASH.' : 'HAUL SENT TO YOUR STASH. SELL IT AT THE HUB.')
-        : 'KILLED BY ' + res.cause + (res.gunsLost ? '. HAUL AND GUNS LOST.' : '. YOUR HAUL WAS LOST.');
+        : 'KILLED BY ' + res.cause + (res.gearLost ? '. HAUL AND GEAR LOST.' : '. YOUR HAUL WAS LOST.');
       F.draw(ctx, sub, 160, 33, { align: 'center', color: ok ? P.bone : P.dim, shadow: 1 });
       // Corner accents around the heading.
       rect(ctx, 40, 12, 2, 20, main);

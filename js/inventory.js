@@ -10,9 +10,9 @@
   const U = window.RenderUtil;
   const rect = U.rect, frameRect = U.frameRect, fmt = U.fmt;
 
-  // Ten slots: one for every distinct item name the game can currently drop.
-  const COLS = 5, MIN_ROWS = 2;
-  const CELL_W = 48, CELL_H = 40, GAP_X = 6, GAP_Y = 4;
+  // Twelve slots, enough for the eleven distinct item names the game can currently drop.
+  const COLS = 6, MIN_ROWS = 2;
+  const CELL_W = 39, CELL_H = 40, GAP_X = 6, GAP_Y = 4;
   const GRID_X = 28, GRID_Y = 40;
 
   Object.assign(window.Game.prototype, {
@@ -81,6 +81,22 @@
       }
     },
 
+    /** Remove some of a stack and return the value removed (a stack's items share its value evenly). */
+    takeFromStash(name, count) {
+      const s = this.save.stash[name];
+      if (!s || count <= 0) return 0;
+      const n = Math.min(count, s.count);
+      const value = n === s.count ? s.total : Math.round((s.total * n) / s.count);
+      s.count -= n;
+      s.total -= value;
+      if (!s.count) {
+        delete this.save.stash[name];
+        // Unpack it too, so the next one found isn't put at risk without being picked.
+        for (const g of D.GEAR_SLOTS) if (this.save.gear[g.id] === name) this.save.gear[g.id] = null;
+      }
+      return value;
+    },
+
     getStashStacks() {
       const stash = this.save.stash;
       return Object.keys(stash).map((name) => ({ name, ...stash[name] })).sort((a, b) => b.total - a.total);
@@ -108,8 +124,13 @@
       if (!stacks.length) { this.audio.sfx('deny'); return; }
       let gained = 0;
       for (const s of stacks) {
-        gained += s.total;
-        delete this.save.stash[s.name];
+        // Whatever is packed in the loadout stays put.
+        gained += this.takeFromStash(s.name, s.count - this.packedCount(s.name));
+      }
+      if (!gained) {
+        this.overlayMsg = { text: 'IN YOUR LOADOUT', color: P.red, t: 1.8 };
+        this.audio.sfx('deny');
+        return;
       }
       this.save.salvage += gained;
       this.writeSave();
@@ -125,6 +146,11 @@
       if (!r) return;
       this.drawItemScreen(ctx, 'BACKPACK', this.getHaulStacks(), 'HAUL ' + fmt(r.haul),
         fmt(r.loot.length) + (r.loot.length === 1 ? ' ITEM' : ' ITEMS'), 'EMPTY. OPEN CRATES AND SCRAP MACHINES.');
+      // Gear brought from the stash, listed beside the title.
+      D.GEAR_SLOTS.forEach((g, i) => {
+        const it = r.gear[g.id];
+        if (it && it.count) F.draw(ctx, (g.carry > 1 ? it.count + 'X ' : '') + it.name, 132, 14 + i * 10, { color: it.color, shadow: 1 });
+      });
       this.itemScreenButton(ctx, 'invClose', 94, 132, 'CLOSE [TAB]', P.green, () => this.closeInventory());
     },
 
@@ -137,7 +163,7 @@
       const none = !stacks.length;
       this.itemScreenButton(ctx, 'stashSell', 28, 58, 'SELL [E]', P.gold, () => this.stashKey('KeyE'), none);
       this.itemScreenButton(ctx, 'stashSellAll', 90, 84, 'SELL ALL [X]', P.gold, () => this.stashKey('KeyX'), none);
-      this.itemScreenButton(ctx, 'stashGuns', 178, 62, 'GUNS [L]', P.teal, () => this.stashKey('KeyL'));
+      this.itemScreenButton(ctx, 'stashGuns', 178, 62, 'GEAR [L]', P.teal, () => this.stashKey('KeyL'));
       this.itemScreenButton(ctx, 'stashBack', 244, 48, 'BACK', P.green, () => this.closeOverlay());
     },
 
@@ -169,7 +195,7 @@
         rect(ctx, x, y, CELL_W, CELL_H, selected ? '#2a241d' : (b.hover ? '#1f2b42' : '#151d2e'));
         frameRect(ctx, x, y, CELL_W, CELL_H, selected ? P.amber : (b.hover ? P.edgeHi : '#2c3a55'));
         rect(ctx, x + 2, y + CELL_H - 3, CELL_W - 4, 1, s.color);
-        A.drawItemIcon(ctx, x + 14, y + 4, s.name, s.color);
+        A.drawItemIcon(ctx, x + 10, y + 4, s.name, s.color);
         F.draw(ctx, 'X' + s.count, x + CELL_W - 4, y + 28, { align: 'right', color: P.bone, shadow: 1 });
       }
 
@@ -180,7 +206,7 @@
       if (sel) {
         rect(ctx, 31, 131, 2, 16, sel.color);
         F.draw(ctx, sel.name, 38, 131, { color: sel.color, shadow: 1 });
-        F.draw(ctx, 'QUANTITY ' + fmt(sel.count), 38, 140, { color: P.dim });
+        F.draw(ctx, 'QUANTITY ' + fmt(sel.count) + (this.state === 'menu' && this.packedCount(sel.name) ? ' · ' + this.packedCount(sel.name) + ' IN LOADOUT' : ''), 38, 140, { color: P.dim });
         F.draw(ctx, 'STACK VALUE', 287, 131, { align: 'right', color: P.faint });
         F.draw(ctx, fmt(sel.total), 287, 140, { align: 'right', color: P.gold, shadow: 1 });
       } else {

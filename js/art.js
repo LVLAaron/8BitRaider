@@ -349,7 +349,44 @@
     3: { body: '#573a69', lid: '#7a4f90', hi: '#b78ccc', band: '#281936', latch: '#ffd166', trim: '#e3c8f5' },
   };
 
+  /* Locked vault: wider than a normal crate, dark steel with gold bands and a keyhole. */
+  function drawVault(ctx, sx, sy, crate, t) {
+    const gx = snap(sx), gy = snap(sy);
+    shadow(ctx, gx, gy + 7, 9, 2, 0.42);
+    sprite(ctx, 'vault' + (crate.opened ? 'o' : ''), gx, gy, -11, -10, 22, 19, (ctx, gx, gy) => {
+      if (crate.opened) {
+        R(ctx, gx - 9, gy - 9, 18, 6, '#090c15');
+        R(ctx, gx - 8, gy - 8, 16, 4, '#4a3d6b');
+        R(ctx, gx - 8, gy - 8, 16, 1, '#ffd166');
+      }
+      R(ctx, gx - 10, gy - 7 + (crate.opened ? 4 : 0), 20, crate.opened ? 11 : 15, '#090c15');
+      if (crate.opened) {
+        R(ctx, gx - 9, gy - 2, 18, 9, '#2b2540');
+        R(ctx, gx - 8, gy - 2, 16, 4, '#11101a');
+      } else {
+        R(ctx, gx - 9, gy - 6, 18, 13, '#3a3157');
+        R(ctx, gx - 9, gy - 6, 18, 4, '#54467c');
+        R(ctx, gx - 9, gy - 6, 18, 1, '#a48fd8');
+        R(ctx, gx - 9, gy - 2, 18, 1, '#141120');
+      }
+      const top = crate.opened ? gy - 2 : gy - 6, h = crate.opened ? 9 : 13;
+      R(ctx, gx - 8, top, 2, h, '#ffd166');
+      R(ctx, gx + 6, top, 2, h, '#ffd166');
+      R(ctx, gx - 8, gy + 5, 2, 2, '#a8752a');
+      R(ctx, gx + 6, gy + 5, 2, 2, '#a8752a');
+      if (!crate.opened) {
+        R(ctx, gx - 4, gy - 4, 8, 9, '#090c15');
+        R(ctx, gx - 3, gy - 3, 6, 7, '#ffd166');
+        R(ctx, gx - 1, gy - 2, 2, 2, '#090c15');
+        R(ctx, gx - 1, gy, 2, 3, '#090c15');
+      }
+    });
+    const glint = (t * 2) % 9;
+    if (!crate.opened && glint < 6) R(ctx, gx - 6 + snap(glint * 2), gy - 6, 1, 1, 'rgba(255,255,255,0.8)');
+  }
+
   function drawCrate(ctx, sx, sy, crate, t) {
+    if (crate.kind === 'vault') { drawVault(ctx, sx, sy, crate, t); return; }
     const gx = snap(sx), gy = snap(sy);
     const weapon = crate.kind === 'weapon';
     const st = weapon
@@ -512,6 +549,7 @@
     'ARC ALLOY': ['..........', '....++++++', '...+#####-', '..+#####--', '.++++++---', '.######--.', '.######-..', '.------...', '..........', '..........'],
     'MACHINE CORE': ['...oooo...', '..o####o..', '.o#++###o.', 'o#++####-o', 'o#+##o##-o', 'o####oo#-o', 'o######--o', '.o#####-o.', '..o---oo..', '...oooo...'],
     'FOUNDRY KEY': ['..++++....', '.+#..#+...', '.##..##...', '.-####-...', '...##.....', '...##.....', '...####...', '...##-....', '...####...', '...---....'],
+    'MOLOTOV': ['....+.....', '...+++....', '....+.....', '....oo....', '....##....', '...+##-...', '..+####-..', '..+oooo-..', '..+####-..', '..------..'],
     'WEAPON PARTS': ['..........', '++++++++..', '#########+', '#oo####---', '######....', '-##o#.....', '.##.#.....', '.###......', '.---......', '..........'],
     'ARC PLATING': ['+++++++++.', '+#######-.', '+#o###o#-.', '+#######-.', '+###+###-.', '.+##+##-..', '.+#o##o-..', '..+###-...', '...+#-....', '....-.....'],
   };

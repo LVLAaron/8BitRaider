@@ -78,16 +78,31 @@ node -e "global.window={};require('./js/audio.js');console.log(window.Sound.vali
    Foundry on the Wasteland, top-right Cargo Terminal on Flooded Docks). Hold out
    for the 24 second countdown while reinforcement waves drop in.
 5. **Extract**: once the elevator reads READY, stand on the pad to board.
-   Your haul moves to your stash, along with the guns you are carrying.
-6. **If you die**, the haul from that raid and the guns you carried are lost - only your
+   Your haul moves to your stash, along with the guns and gear you are carrying.
+6. **If you die**, the haul from that raid and the guns and gear you carried are lost - only your
    kill count stays.
    Abandoning a raid works the same way.
 
 Extracted items stay in the **Stash** on the hub, which has no size limit, until you
 sell them for salvage, one stack at a time or all at once.
 
-Choose what to start with on the **Loadout** screen: any two weapons you own, one per
-slot. The Rustler SMG is free and can't be lost. Extra copies of other guns are spares.
+Choose what to start with on the **Loadout** screen. It has four slots:
+
+- **Two guns** you own. The Rustler SMG is free and can't be lost. Extra copies of other
+  guns are spares.
+- **One type of throwable**, up to three from your stash. Molotovs come from vault crates.
+- **One key** from your stash. A Foundry Key opens a vault crate (see below).
+  A packed key isn't sold by the stash screen, and it comes back with you if you extract.
+
+Each map has one locked **vault crate** (purple with gold bands). Opening it uses up a
+Foundry Key, either the one in your loadout or one looted in that raid, and gives you an
+Arc Carbine or Scrap Cannon (a Longbolt if you carry both), two Machine Cores, two Arc
+Alloys, three Molotovs and ammo. The vaults are in the ARC
+Foundry on the Wasteland and the Cargo Terminal on Flooded Docks (`vault` in `js/data.js`).
+
+A **Molotov** hits every ARC machine within its blast hard, then leaves a fire that keeps
+burning them for five seconds. Fire doesn't hurt you, and walls block it. Molotovs you loot
+can be thrown right away; any left over go to your stash when you extract.
 
 Spend salvage in the **Workshop** on permanent upgrades to Armor Plating,
 Weapon Tuning and Scavenger Rig, each with three levels.
@@ -101,6 +116,7 @@ Weapon Tuning and Scavenger Rig, each with three levels.
 | Left mouse button | Fire (hold for automatic weapons) |
 | `E` | Open crate / take weapon / call elevator |
 | `R` | Reload |
+| `G` | Throw a Molotov at the crosshair |
 | `Q` | Use a med-gel (+360 HP in this 8x health build) |
 | `1` / `2` | Switch weapon slot |
 | `Tab` / `I` | Open / close the backpack (freezes the raid; `W A S D`, arrows or mouse to select) |
@@ -114,8 +130,8 @@ Weapon Tuning and Scavenger Rig, each with three levels.
 | `H` | How to play, from the hub |
 | `U` | Workshop, from the hub |
 | `T` | Music theme, from the hub (`W` / `S` or click a row to switch) |
-| `I` / `Tab` (hub) | Stash (`E` sells the selected stack, `X` sells everything, `L` opens the loadout) |
-| `L` | Loadout, from the hub (`W` / `S` select, `1` / `2` equip or empty a slot) |
+| `I` / `Tab` (hub) | Stash (`E` sells the selected stack, `X` sells everything not in your loadout, `L` opens the loadout) |
+| `L` | Loadout, from the hub (`1`-`4` or `A` / `D` pick a slot, `W` / `S` select, `E` equips or empties) |
 
 The hub also works with the mouse: hover and click the map arrows, menu buttons,
 workshop upgrades, music themes, pause options and results buttons.
@@ -149,7 +165,8 @@ js/render.js    title/help/workshop screens and the raid world renderer
 js/lighting.js  lightmap, glow, cast shadows, dust, scorch marks, shockwaves
 js/hud.js       in-raid HUD, minimap, prompts, pause and results screens
 js/inventory.js backpack and stash screens: item stacks, selection, selling
-js/loadout.js   owned weapons and the loadout screen
+js/loadout.js   owned weapons, raid gear and the loadout screen
+js/throwables.js throwing Molotovs, fire damage and drawing
 js/main.js      bootstrap
 ```
 
