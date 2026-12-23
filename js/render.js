@@ -200,7 +200,7 @@
       ctx.setTransform(S, 0, 0, S, 0, 0);
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
-      ctx.imageSmoothingEnabled = true; // averages refined sprites down cleanly when rotated
+      ctx.imageSmoothingEnabled = false; // hard pixel edges, even on rotated sprites
       this.buttons = [];
       this.hoverId = null;
 

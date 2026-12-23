@@ -3,7 +3,7 @@
   'use strict';
 
   const S = window.GameData.RES; // device pixels per logical unit
-  const SPRITE_PASSES = 2;       // sprites are refined to 4x, then averaged down so rotated edges stay clean
+  const SPRITE_PASSES = Math.log2(S); // sprites are refined to exactly one texel per device pixel
 
   /** Snap a logical coordinate to the nearest device pixel. */
   const snap = (v) => Math.round(v * S) / S;
@@ -12,6 +12,7 @@
     const cv = document.createElement('canvas');
     cv.width = w; cv.height = h;
     const c = cv.getContext('2d', readback ? { willReadFrequently: true } : undefined);
+    c.imageSmoothingEnabled = false;
     return { cv, c };
   }
 
@@ -55,14 +56,15 @@
   /**
    * Draw cached pixel art at (ox, oy). paint(c, 0, 0) draws it once on whole logical pixels inside the
    * box x0, y0, w, h; every distinct look needs its own key.
+   * extra adds doublings for art drawn larger than one logical unit per pixel.
    */
-  function sprite(ctx, key, ox, oy, x0, y0, w, h, paint) {
+  function sprite(ctx, key, ox, oy, x0, y0, w, h, paint, extra) {
     let cv = sprites.get(key);
     if (!cv) {
       const raw = canvas(w, h, true);
       raw.c.translate(-x0, -y0);
       paint(raw.c, 0, 0);
-      cv = refine(raw.cv, SPRITE_PASSES);
+      cv = refine(raw.cv, SPRITE_PASSES + (extra || 0));
       if (sprites.size > 600) sprites.clear();
       sprites.set(key, cv);
     }

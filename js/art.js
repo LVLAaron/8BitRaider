@@ -536,9 +536,9 @@
     ctx.translate(x, y);
     ctx.scale(2, 2);
     for (let oy = -1; oy <= 1; oy++) {
-      for (let ox = -1; ox <= 1; ox++) if (ox || oy) sprite(ctx, 'itemEdge' + name, ox / 2, oy / 2, -1, -1, 12, 12, paint(true));
+      for (let ox = -1; ox <= 1; ox++) if (ox || oy) sprite(ctx, 'itemEdge' + name, ox / 2, oy / 2, -1, -1, 12, 12, paint(true), 1);
     }
-    sprite(ctx, 'item' + name + color, 0, 0, -1, -1, 12, 12, paint(false));
+    sprite(ctx, 'item' + name + color, 0, 0, -1, -1, 12, 12, paint(false), 1);
     ctx.restore();
   }
 
