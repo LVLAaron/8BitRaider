@@ -46,6 +46,7 @@
         return;
       }
 
+      if (r.demo) this.demoPilot(dt); // attract mode: the AI pilot writes keys and aim first
       this.updatePlayer(dt);
 
       r.flowTimer -= dt;
