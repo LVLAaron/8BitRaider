@@ -85,11 +85,11 @@
     }
   }
 
-  function roadTile(c, col, row) {
-    return col >= 0 && row >= 0 && col < D.MAP_W && row < D.MAP_H && D.MAP_ROWS[row][col] === ':';
+  function roadTile(map, col, row) {
+    return col >= 0 && row >= 0 && col < map.mapW && row < map.mapH && map.rows[row][col] === ':';
   }
 
-  function paintRoad(c, x, y, col, row) {
+  function paintRoad(c, x, y, col, row, map) {
     c.fillStyle = ROAD;
     c.fillRect(x, y, 16, 16);
     for (let i = 0; i < 5; i++) {
@@ -106,8 +106,8 @@
       c.fillRect(cx, cy, 3, 1); c.fillRect(cx + 3, cy + 1, 2, 1); c.fillRect(cx + 5, cy + 2, 2, 1);
       c.fillRect(cx - 1, cy + 1, 1, 1);
     }
-    const L = roadTile(c, col - 1, row), R = roadTile(c, col + 1, row);
-    const U = roadTile(c, col, row - 1), Dn = roadTile(c, col, row + 1);
+    const L = roadTile(map, col - 1, row), R = roadTile(map, col + 1, row);
+    const U = roadTile(map, col, row - 1), Dn = roadTile(map, col, row + 1);
     const horiz = (L || R) && !(U && Dn);
     const vert = (U || Dn) && !(L && R);
     if (horiz) {
@@ -191,7 +191,7 @@
     }
   }
 
-  function paintWater(c, x, y, col, row) {
+  function paintWater(c, x, y, col, row, map) {
     c.fillStyle = '#12363f';
     c.fillRect(x, y, 16, 16);
     for (let i = 0; i < 5; i++) {
@@ -202,7 +202,7 @@
     }
     // shoreline scum on edges next to land
     const land = (cc, rr) => {
-      const t = cc >= 0 && rr >= 0 && cc < D.MAP_W && rr < D.MAP_H ? D.MAP_ROWS[rr][cc] : '#';
+      const t = cc >= 0 && rr >= 0 && cc < map.mapW && rr < map.mapH ? map.rows[rr][cc] : '#';
       return WALKABLE.has(t);
     };
     c.fillStyle = '#3d6b45';
@@ -328,6 +328,10 @@
     c.fillRect(x + 7, y + 8, 2, 2);
   }
 
+  function pipeLight(col, row) {
+    return hash2(col, row, 120) > 0.5 ? '#f6a43a' : '#3fd0c9';
+  }
+
   function paintPipe(c, x, y, col, row) {
     c.fillStyle = 'rgba(8,8,16,0.4)';
     c.fillRect(x + 2, y + 13, 12, 2);
@@ -345,20 +349,22 @@
     c.fillStyle = '#252e39';
     c.fillRect(x + 6, y + 5, 1, 7); c.fillRect(x + 11, y + 5, 1, 7);
     // warning light
-    c.fillStyle = hash2(col, row, 120) > 0.5 ? '#f6a43a' : '#3fd0c9';
+    c.fillStyle = pipeLight(col, row);
     c.fillRect(x + 8, y + 7, 2, 2);
     c.fillRect(x + 8, y + 9, 2, 1);
   }
 
   class World {
-    constructor() {
-      this.w = D.MAP_W;
-      this.h = D.MAP_H;
-      this.rows = D.MAP_ROWS;
+    constructor(map) {
+      this.map = map || D.MAPS[0];
+      this.w = this.map.mapW;
+      this.h = this.map.mapH;
+      this.rows = this.map.rows;
       if (this.rows.length !== this.h) throw new Error('Map height mismatch');
       this.grid = [];
       this.solid = new Uint8Array(this.w * this.h);
       this.waterTiles = [];
+      this.lamps = []; // glowing warning lights on pipes
       this.flow = null;
       this.cache = null;
       for (let y = 0; y < this.h; y++) {
@@ -369,6 +375,7 @@
           this.grid.push(ch);
           if (SOLID.has(ch)) this.solid[y * this.w + x] = 1;
           if (ch === '~') this.waterTiles.push({ x, y });
+          if (ch === 'p') this.lamps.push({ x: x * TILE + 9, y: y * TILE + 8, color: pipeLight(x, y) });
         }
       }
       this.pxW = this.w * TILE;
@@ -509,11 +516,11 @@
           switch (ch) {
             case '.': paintDirt(c, x, y, col, row, false); break;
             case ',': paintScrub(c, x, y, col, row); break;
-            case ':': paintRoad(c, x, y, col, row); break;
+            case ':': paintRoad(c, x, y, col, row, this.map); break;
             case 'f': paintConcrete(c, x, y, col, row); break;
             case '=': paintMetal(c, x, y, col, row, false); break;
             case 'x': paintMetal(c, x, y, col, row, true); break;
-            case '~': paintWater(c, x, y, col, row); break;
+            case '~': paintWater(c, x, y, col, row, this.map); break;
             case '#': paintConcreteWall(c, x, y); break;
             case 'H': paintMetalWall(c, x, y, col, row); break;
             case 'p': paintDirt(c, x, y, col, row, false); paintPipe(c, x, y, col, row); break;
@@ -525,20 +532,7 @@
         }
       }
 
-      // Wall shadows cast onto walkable tiles below.
-      for (let row = 0; row < this.h - 1; row++) {
-        for (let col = 0; col < this.w; col++) {
-          const ch = this.rows[row][col];
-          if (ch !== '#' && ch !== 'H') continue;
-          const below = this.rows[row + 1][col];
-          if (!SOLID.has(below) && below !== '~') {
-            c.fillStyle = 'rgba(5,7,14,0.32)';
-            c.fillRect(col * TILE, (row + 1) * TILE, TILE, 4);
-            c.fillStyle = 'rgba(5,7,14,0.14)';
-            c.fillRect(col * TILE, (row + 1) * TILE + 4, TILE, 3);
-          }
-        }
-      }
+      this.drawCastShadows(c);
 
       // Extraction pad markings (spanning the x tiles).
       this.drawPadArt(c);
@@ -555,10 +549,37 @@
       this.cache = cv;
     }
 
+    /** Bake long dusk shadows (down-right) from everything solid onto the ground around it. */
+    drawCastShadows(c) {
+      const LEN = { '#': 11, H: 11, c: 9, p: 7, t: 9, r: 5 };
+      const cv = document.createElement('canvas');
+      cv.width = this.pxW;
+      cv.height = this.pxH;
+      const s = cv.getContext('2d');
+      s.fillStyle = '#05070e';
+      const each = (fn) => {
+        for (let row = 0; row < this.h; row++) {
+          for (let col = 0; col < this.w; col++) {
+            const len = LEN[this.rows[row][col]];
+            if (len) fn(col * TILE, row * TILE, len, this.rows[row][col]);
+          }
+        }
+      };
+      each((x, y, len, ch) => {
+        const inset = ch === '#' || ch === 'H' ? 0 : 3;
+        for (let k = 1; k <= len + inset; k++) s.fillRect(x + inset + k, y + inset + k, TILE - inset * 2, TILE - inset * 2);
+      });
+      each((x, y) => s.clearRect(x, y, TILE, TILE)); // objects are not shaded by their neighbours
+      c.globalAlpha = 0.36;
+      c.drawImage(cv, 0, 0);
+      c.globalAlpha = 1;
+    }
+
     drawPadArt(c) {
-      const x0 = D.PAD_TILE.x0 * TILE, y0 = D.PAD_TILE.y0 * TILE;
-      const w = (D.PAD_TILE.x1 - D.PAD_TILE.x0 + 1) * TILE;
-      const h = (D.PAD_TILE.y1 - D.PAD_TILE.y0 + 1) * TILE;
+      const pt = this.map.padTile;
+      const x0 = pt.x0 * TILE, y0 = pt.y0 * TILE;
+      const w = (pt.x1 - pt.x0 + 1) * TILE;
+      const h = (pt.y1 - pt.y0 + 1) * TILE;
       // hazard border
       c.save();
       c.beginPath();

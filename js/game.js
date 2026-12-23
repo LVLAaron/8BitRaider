@@ -11,8 +11,9 @@
 
   function defaultSave() {
     return {
-      salvage: 0, bestHaul: 0, raids: 0, extracts: 0, kills: 0, muted: false,
+      salvage: 0, bestHaul: 0, raids: 0, extracts: 0, kills: 0, muted: false, mapId: 'wasteland',
       upgrades: { plating: 0, tuning: 0, scavenger: 0 },
+      stash: {}, // item name -> { color, count, total }
     };
   }
 
@@ -21,8 +22,11 @@
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
       this.ctx.imageSmoothingEnabled = false;
-      this.world = new window.World();
       this.save = this.loadSave();
+      const savedMap = D.MAPS.findIndex((m) => m.id === this.save.mapId);
+      this.mapIndex = savedMap >= 0 ? savedMap : 0;
+      this.currentMap = D.MAPS[this.mapIndex];
+      this.world = new window.World(this.currentMap);
       this.audio = new window.Sound.AudioSys(this.save.muted);
 
       this.state = 'menu';
@@ -30,6 +34,7 @@
       this.overlayMsg = null;
       this.menuIndex = 0;
       this.raid = null;
+      this.invIndex = 0;
       this.results = null;
       this.musicDelay = 0;
       this.nextId = 1;
@@ -60,6 +65,17 @@
             if (Number.isFinite(o[k])) s[k] = Math.max(0, Math.floor(o[k]));
           }
           s.muted = !!o.muted;
+          if (typeof o.mapId === 'string' && D.MAPS.some((m) => m.id === o.mapId)) s.mapId = o.mapId;
+          if (o.stash && typeof o.stash === 'object') {
+            for (const name of Object.keys(o.stash)) {
+              const it = o.stash[name];
+              if (!it || !(it.count >= 1) || !(it.total >= 0) || !Number.isFinite(it.count) || !Number.isFinite(it.total)) continue;
+              s.stash[name] = {
+                color: /^#[0-9a-f]{6}$/i.test(it.color) ? it.color : P.gold,
+                count: Math.floor(it.count), total: Math.floor(it.total),
+              };
+            }
+          }
           if (o.upgrades) {
             for (const id of Object.keys(s.upgrades)) {
               const v = Math.floor(o.upgrades[id]);
@@ -132,6 +148,7 @@
       if (this.state === 'menu') this.menuKey(code);
       else if (this.state === 'raid') this.raidKey(code);
       else if (this.state === 'paused') this.pauseKey(code);
+      else if (this.state === 'inventory') this.inventoryKey(code);
       else if (this.state === 'results') this.resultsKey(code);
     }
 
@@ -179,6 +196,19 @@
       } catch (e) { /* ignore */ }
     }
 
+    getMap() {
+      return D.MAPS[this.mapIndex] || D.MAPS[0];
+    }
+
+    cycleMap(dir) {
+      const n = D.MAPS.length;
+      this.mapIndex = ((this.mapIndex + dir) % n + n) % n;
+      this.currentMap = this.getMap();
+      this.save.mapId = this.currentMap.id;
+      this.writeSave();
+      this.audio.sfx('ui_move');
+    }
+
     menuKey(code) {
       if (this.overlay === 'workshop') {
         if (code === 'Escape' || code === 'KeyU') this.closeOverlay();
@@ -187,27 +217,34 @@
         else if (code === 'Digit3' || code === 'Numpad3') this.buyUpgrade(2);
         return;
       }
+      if (this.overlay === 'stash') { this.stashKey(code); return; }
       if (this.overlay === 'help') {
         if (['Escape', 'KeyH', 'Enter', 'Space'].includes(code)) this.closeOverlay();
         return;
       }
       if (code === 'ArrowUp' || code === 'KeyW') {
-        this.menuIndex = (this.menuIndex + 2) % 3;
+        this.menuIndex = (this.menuIndex + 3) % 4;
         this.audio.sfx('ui_move');
       } else if (code === 'ArrowDown' || code === 'KeyS') {
-        this.menuIndex = (this.menuIndex + 1) % 3;
+        this.menuIndex = (this.menuIndex + 1) % 4;
         this.audio.sfx('ui_move');
+      } else if (code === 'ArrowLeft' || code === 'KeyA') {
+        this.cycleMap(-1);
+      } else if (code === 'ArrowRight' || code === 'KeyD') {
+        this.cycleMap(1);
       } else if (code === 'Enter' || code === 'Space') {
         this.activateMenu(this.menuIndex);
       } else if (code === 'Digit1') this.activateMenu(0);
-      else if (code === 'KeyU' || code === 'Digit2') this.activateMenu(1);
-      else if (code === 'KeyH' || code === 'Digit3') this.activateMenu(2);
+      else if (code === 'KeyI' || code === 'Tab' || code === 'Digit2') this.activateMenu(1);
+      else if (code === 'KeyU' || code === 'Digit3') this.activateMenu(2);
+      else if (code === 'KeyH' || code === 'Digit4') this.activateMenu(3);
     }
 
     activateMenu(i) {
       this.menuIndex = i;
       if (i === 0) { this.audio.sfx('ui_select'); this.startRaid(); }
-      else if (i === 1) { this.audio.sfx('ui_select'); this.overlay = 'workshop'; this.overlayMsg = null; }
+      else if (i === 1) { this.audio.sfx('ui_select'); this.openStash(); }
+      else if (i === 2) { this.audio.sfx('ui_select'); this.overlay = 'workshop'; this.overlayMsg = null; }
       else { this.audio.sfx('ui_select'); this.overlay = 'help'; }
     }
 
@@ -263,6 +300,10 @@
     }
 
     abandonRaid() {
+      if (this.raid) {
+        this.save.kills = (this.save.kills || 0) + this.raid.kills;
+        this.writeSave();
+      }
       this.state = 'menu';
       this.overlay = null;
       this.raid = null;
@@ -305,6 +346,7 @@
       if (!r) return;
       if (code === 'Escape' || code === 'KeyP') { this.pause(); return; }
       if (r.dead || r.extracted) return;
+      if (code === 'Tab' || code === 'KeyI') { this.openInventory(); return; }
       if (code === 'KeyR') this.startReload();
       else if (code === 'KeyQ') this.useMed();
       else if (code === 'KeyE') this.tryInteract();
@@ -315,9 +357,10 @@
 
     /* ---------------- raid lifecycle ---------------- */
 
-    zoneAt(x, y) {
+    zoneAt(x, y, map) {
       const c = Math.floor(x / T), rr = Math.floor(y / T);
-      for (const z of D.ZONES) {
+      const m = map || this.currentMap || D.MAPS[0];
+      for (const z of m.zones) {
         if (c >= z.x0 && c <= z.x1 && rr >= z.y0 && rr <= z.y1) return z;
       }
       return null;
@@ -332,6 +375,11 @@
       this.musicDelay = 0;
       this.nextId = 1;
 
+      const map = this.getMap();
+      this.currentMap = map;
+      this.save.mapId = map.id;
+      this.world = new window.World(map);
+
       const up = this.save.upgrades;
       const maxHp = (100 + 20 * (up.plating || 0)) * D.PLAYER_HP_MULT;
       const dmgMult = 1 + 0.12 * (up.tuning || 0);
@@ -342,7 +390,7 @@
 
       const sm = D.WEAPONS.smg;
       const player = {
-        x: D.SPAWN.x * T, y: D.SPAWN.y * T, angle: 0, r: 4.5, speed: 86,
+        x: map.spawn.x * T, y: map.spawn.y * T, angle: 0, r: 4.5, speed: 86,
         hp: maxHp, maxHp, stamina: 100, exhausted: false, sprinting: false,
         weapons: [{ id: 'smg', mag: sm.mag, reserve: sm.reserve }, null], slot: 0,
         meds: 2, maxMeds: 2, dmgMult, lootMult,
@@ -353,12 +401,12 @@
         weaponId: 'smg', dead: false,
       };
 
-      const crates = D.CRATES.map((c, i) => ({
+      const crates = map.crates.map((c, i) => ({
         x: c.x * T + T / 2, y: c.y * T + T / 2, col: c.x, row: c.y,
         tier: c.tier, kind: c.kind, opened: false, seed: i * 1.37, bump: 0,
       }));
 
-      const enemies = D.ENEMY_SPAWNS.map((s, i) => this.makeEnemy(s.type, s.x * T + T / 2, s.y * T + T / 2, { seed: i * 0.77 }));
+      const enemies = map.enemySpawns.map((s, i) => this.makeEnemy(s.type, s.x * T + T / 2, s.y * T + T / 2, { seed: i * 0.77 }));
 
       const cam = {
         x: clamp(player.x - VW / 2, 0, this.world.pxW - VW),
@@ -367,12 +415,13 @@
       };
 
       const r = {
-        t: 0, elapsed: 0, kills: 0, haul: 0, loot: [],
+        map, t: 0, elapsed: 0, kills: 0, haul: 0, loot: [],
         player, enemies, crates, weaponPickups: [],
         bullets: [], eBullets: [], pickups: [], particles: [], floaters: [],
+        flashes: [], rings: [], scorches: [],
         cam, elevator: { state: 'idle', timer: D.ELEVATOR_TIME, ticks: 99, waveTimer: 0, extractTimer: 0, waveCount: 0 },
         stats: { shots: 0, hits: 0 },
-        toasts: [], zoneToast: null, zoneId: (this.zoneAt(player.x, player.y) || {}).id || null,
+        toasts: [], zoneToast: null, zoneId: (this.zoneAt(player.x, player.y, map) || {}).id || null,
         flowTimer: 0, interactable: null,
         dead: false, deathTimer: 0, deathCause: '',
         extracted: false, extractedTimer: 0,
@@ -398,19 +447,23 @@
       const prevBest = this.save.bestHaul || 0;
       if (extracted) {
         this.save.extracts = (this.save.extracts || 0) + 1;
-        this.save.salvage += haul;
+        this.stashHaul();
         this.save.bestHaul = Math.max(this.save.bestHaul || 0, haul);
       }
       this.save.kills = (this.save.kills || 0) + r.kills;
       this.writeSave();
 
       const items = r.loot.slice().sort((a, b) => b.value - a.value);
+      let zoneName = 'WASTELAND';
+      const map = r.map || this.getMap();
+      for (const z of map.zones) if (z.id === r.zoneId) zoneName = z.name;
       this.results = {
         extracted, haul: extracted ? haul : 0, lost: extracted ? 0 : haul,
         newBest: extracted && haul > 0 && haul > prevBest,
-        stash: this.save.salvage, best: this.save.bestHaul, kills: r.kills, time: r.elapsed,
+        salvage: this.save.salvage, stash: this.getStashValue(), best: this.save.bestHaul, kills: r.kills, time: r.elapsed,
         items: items.slice(0, 6), itemCount: items.length, cause: r.deathCause,
-        shots: r.stats.shots, hits: r.stats.hits, zone: r.zoneId,
+        shots: r.stats.shots, hits: r.stats.hits, zone: r.zoneId, zoneName,
+        mapName: map.name,
       };
       this.state = 'results';
       this.mouse.down = false;

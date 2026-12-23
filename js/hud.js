@@ -12,16 +12,32 @@
   const U = window.RenderUtil;
   const rect = U.rect, frameRect = U.frameRect, fmt = U.fmt, fmtTime = U.fmtTime, clamp = U.clamp;
 
-  function drawZoneBanner(ctx, text, sub, x, y, alpha) {
-    if (alpha <= 0) return;
+  /* Transient notices dock in the left HUD column, below the vitals panel and
+     above the weapon slots, so the central aiming area stays clear. */
+  function drawNotice(ctx, x, y, maxW, maxY, text, sub, color, alpha) {
+    const innerW = maxW - 22;
+    const titleLines = F.wrap(text, innerW, 1).split('\n');
+    const subLines = sub ? F.wrap(sub, innerW, 1).split('\n') : [];
+    let w = 0;
+    for (const line of titleLines) w = Math.max(w, F.width(line));
+    for (const line of subLines) w = Math.max(w, F.width(line));
+    w = Math.min(maxW, w + 22);
+    const h = subLines.length ? 14 + (titleLines.length + subLines.length - 1) * 9 : 16;
+    if (y + h > maxY) return 0;
+    if (alpha <= 0) return h;
     ctx.save();
     ctx.globalAlpha = clamp(alpha, 0, 1);
-    const w = Math.max(F.width(text), F.width(sub)) + 16;
-    A.panel(ctx, x, y, w, 22, { fill: '#0e1524', rivets: false, shadow: false });
-    rect(ctx, x + 4, y + 5, 2, 12, P.amber);
-    F.draw(ctx, text, x + 10, y + 4, { color: P.gold, shadow: 1 });
-    F.draw(ctx, sub, x + 10, y + 13, { color: P.dim });
+    A.panel(ctx, x, y, w, h, { fill: '#0e1524', rivets: false, shadow: false });
+    rect(ctx, x + 5, y + 5, 2, h - 10, color);
+    for (let i = 0; i < titleLines.length; i++) {
+      F.draw(ctx, titleLines[i], x + 11, y + 4 + i * 9, { color, shadow: 1 });
+    }
+    const subY = y + 4 + titleLines.length * 9;
+    for (let i = 0; i < subLines.length; i++) {
+      F.draw(ctx, subLines[i], x + 11, subY + i * 9, { color: P.dim });
+    }
     ctx.restore();
+    return h;
   }
 
   Object.assign(window.Game.prototype, {
@@ -35,12 +51,12 @@
       F.draw(ctx, 'HP', 12, 9, { color: P.dim });
       const hpFrac = clamp(p.hp / p.maxHp, 0, 1);
       const hpCol = hpFrac > 0.5 ? P.green : (hpFrac > 0.25 ? P.amber : P.red);
-      A.drawBar(ctx, 27, 10, 68, 6, hpFrac, hpCol, { hi: 'rgba(255,255,255,0.4)' });
+      A.drawBar(ctx, 31, 10, 64, 6, hpFrac, hpCol, { hi: 'rgba(255,255,255,0.4)' });
       F.draw(ctx, String(Math.max(0, Math.ceil(p.hp))), 127, 9, { align: 'right', color: hpFrac > 0.25 ? P.bone : P.red, shadow: 1 });
 
       F.draw(ctx, 'STA', 12, 19, { color: P.dim });
       const staCol = p.exhausted ? P.red : (p.sprinting ? P.cyan : P.teal);
-      A.drawBar(ctx, 27, 21, 68, 4, clamp(p.stamina / 100, 0, 1), staCol);
+      A.drawBar(ctx, 31, 21, 64, 4, clamp(p.stamina / 100, 0, 1), staCol);
       // Dash charge pip.
       const dashFrac = p.dashCooldown <= 0 ? 1 : clamp(1 - p.dashCooldown / 1.05, 0, 1);
       F.draw(ctx, 'DSH', 101, 19, { color: dashFrac >= 1 ? P.cyan : P.faint });
@@ -73,9 +89,10 @@
 
       /* ---- haul / kills panel (bottom-right) ---- */
       const haulText = 'HAUL ' + fmt(r.haul), killText = 'KILLS ' + fmt(r.kills);
-      const hpw = Math.max(F.width(haulText), F.width(killText)) + 14;
+      const hpw = Math.max(F.width(haulText), F.width(killText)) + 49;
       const hpx = 318 - hpw;
       A.panel(ctx, hpx, 153, hpw, 24, { alpha: 0.9, rivets: false, shadow: false });
+      F.draw(ctx, '[TAB]', hpx + 6, 156, { color: P.faint });
       F.draw(ctx, haulText, 311, 156, { align: 'right', color: P.gold, shadow: 1 });
       F.draw(ctx, killText, 311, 166, { align: 'right', color: P.dim });
 
@@ -110,33 +127,24 @@
       const splash = r.dead || r.extracted;
       if (!splash) this.drawPadArrow(ctx, r, cx, cy);
 
-      if (!splash) for (let i = 0; i < r.toasts.length; i++) {
-        const ts = r.toasts[i];
-        let a = 1;
-        if (ts.t < 0.18) a = ts.t / 0.18;
-        else if (ts.t > ts.dur - 0.45) a = Math.max(0, (ts.dur - ts.t) / 0.45);
-        const w = Math.max(F.width(ts.text), ts.sub ? F.width(ts.sub) : 0) + 24;
-        const x = Math.round(160 - w / 2), y = 44 + i * 24;
-        ctx.save();
-        ctx.globalAlpha = a;
-        A.panel(ctx, x, y, w, ts.sub ? 23 : 16, { fill: '#0e1524', rivets: false });
-        rect(ctx, x + 5, y + 5, 2, 13, ts.color);
-        if (ts.sub) {
-          F.draw(ctx, ts.text, 160, y + 4, { align: 'center', color: ts.color, shadow: 1 });
-          F.draw(ctx, ts.sub, 160, y + 13, { align: 'center', color: P.dim });
-        } else {
-          F.draw(ctx, ts.text, 160, y + 5, { align: 'center', color: ts.color, shadow: 1 });
+      if (!splash) {
+        let ny = 41;
+        if (r.zoneToast) {
+          const zt = r.zoneToast;
+          let a = 1;
+          if (zt.t < 0.25) a = zt.t / 0.25;
+          else if (zt.t > zt.dur - 0.5) a = (zt.dur - zt.t) / 0.5;
+          const h = drawNotice(ctx, 6, ny, 140, 139, zt.text, zt.sub, P.gold, a);
+          if (h) ny += h + 1;
         }
-        ctx.restore();
-      }
-
-      if (!splash && r.zoneToast) {
-        const zt = r.zoneToast;
-        let a = 1;
-        if (zt.t < 0.25) a = zt.t / 0.25;
-        else if (zt.t > zt.dur - 0.5) a = (zt.dur - zt.t) / 0.5;
-        const w = Math.max(F.width(zt.text), F.width(zt.sub)) + 16;
-        drawZoneBanner(ctx, zt.text, zt.sub, Math.round(160 - w / 2), 94, a);
+        for (let i = 0; i < r.toasts.length; i++) {
+          const ts = r.toasts[i];
+          let a = 1;
+          if (ts.t < 0.18) a = ts.t / 0.18;
+          else if (ts.t > ts.dur - 0.45) a = Math.max(0, (ts.dur - ts.t) / 0.45);
+          const h = drawNotice(ctx, 6, ny, 140, 139, ts.text, ts.sub, ts.color, a);
+          if (h) ny += h + 1;
+        }
       }
 
       if (!splash) this.drawPrompt(ctx, r, t);
@@ -173,13 +181,14 @@
 
     drawMinimap(ctx, r) {
       const mx = 262, my = 6;
+      const map = r.map;
       A.panel(ctx, mx - 2, my - 2, 54, 38, { rivets: false, shadow: false });
-      ctx.drawImage(U.getMini(), mx, my);
+      ctx.drawImage(U.getMini(map), mx, my);
       const p = r.player, t = r.t, el = r.elevator;
       for (const e of r.enemies) {
         if (!e.alive) continue;
         const c = Math.floor(e.x / T), rr = Math.floor(e.y / T);
-        if (c < 0 || rr < 0 || c >= D.MAP_W || rr >= D.MAP_H) continue;
+        if (c < 0 || rr < 0 || c >= map.mapW || rr >= map.mapH) continue;
         if (e.state === 'alert') {
           rect(ctx, mx + c, my + rr, 2, 2, Math.floor(t * 6 + e.seed) % 2 === 0 ? P.red : '#ff9a6b');
         } else if (Math.hypot(e.x - p.x, e.y - p.y) < 150) {
@@ -189,12 +198,12 @@
       // Elevator marker (pulses faster as the lift gets closer).
       const padCol = el.state === 'idle' ? P.amber : (el.state === 'incoming' ? P.red : P.green);
       const blink = Math.floor(t * (el.state === 'idle' ? 2 : 5)) % 2 === 0;
-      const pc = Math.floor(D.PAD.x), pr = Math.floor(D.PAD.y);
+      const pc = Math.floor(map.pad.x), pr = Math.floor(map.pad.y);
       frameRect(ctx, mx + pc - 2, my + pr - 2, 5, 5, blink ? padCol : '#05070d');
       if (r.weaponPickups.length) {
         for (const wp of r.weaponPickups) {
           const c = Math.floor(wp.x / T), rr = Math.floor(wp.y / T);
-          if (c >= 0 && rr >= 0 && c < D.MAP_W && rr < D.MAP_H) rect(ctx, mx + c, my + rr, 1, 1, P.teal);
+          if (c >= 0 && rr >= 0 && c < map.mapW && rr < map.mapH) rect(ctx, mx + c, my + rr, 1, 1, P.teal);
         }
       }
       // Player blip.
@@ -207,9 +216,9 @@
       const p = r.player, el = r.elevator;
       if (el.state === 'ready' && this.onPad(p)) {
         const k = clamp(el.extractTimer / 0.85, 0, 1);
-        const w = 128, x = 160 - w / 2, y = 118;
+        const w = 128, x = 312 - w, y = 132;
         A.panel(ctx, x, y, w, 20, { fill: '#0e1524', edge: P.green, rivets: false });
-        F.draw(ctx, 'EXTRACTING', 160, y + 3, { align: 'center', color: P.green, shadow: 1 });
+        F.draw(ctx, 'EXTRACTING', x + w / 2, y + 3, { align: 'center', color: P.green, shadow: 1 });
         A.drawBar(ctx, x + 8, y + 13, w - 16, 4, k, P.green);
         return;
       }
@@ -217,7 +226,7 @@
       if (!it) return;
       let text = '';
       if (it.type === 'crate') {
-        text = it.crate.kind === 'weapon' ? 'OPEN WEAPON CASE' : 'OPEN SUPPLY CRATE [T' + it.crate.tier + ']';
+        text = it.crate.kind === 'weapon' ? 'OPEN WEAPON CASE' : 'OPEN CRATE [T' + it.crate.tier + ']';
       } else if (it.type === 'weapon') {
         text = 'TAKE ' + it.wp.def.name;
       } else if (it.type === 'pad') {
@@ -225,16 +234,16 @@
       }
       if (!text) return;
       const tw = F.width(text);
-      const w = 8 + 12 + 6 + tw + 10;
-      const x = Math.round(160 - w / 2), y = 120;
+      const w = 8 + 11 + 5 + tw + 8;
+      const x = 312 - w, y = 133;
       A.panel(ctx, x, y, w, 18, { fill: '#0e1524', edge: P.amber, rivets: false });
-      A.keycap(ctx, x + 7, y + 4, 'E');
-      F.draw(ctx, text, x + 7 + 12 + 6, y + 6, { color: P.bone, shadow: 1 });
+      A.keycap(ctx, x + 8, y + 4, 'E');
+      F.draw(ctx, text, x + 8 + 11 + 5, y + 6, { color: P.bone, shadow: 1 });
     },
 
     drawPadArrow(ctx, r, cx, cy) {
       const p = r.player, el = r.elevator;
-      const padWx = D.PAD.x * T, padWy = D.PAD.y * T;
+      const padWx = r.map.pad.x * T, padWy = r.map.pad.y * T;
       const sx = padWx - cx, sy = padWy - cy;
       if (sx >= 6 && sx <= VW - 6 && sy >= 6 && sy <= VH - 6) return;
       let dx = sx - 160, dy = sy - 90;
@@ -281,10 +290,10 @@
       const r = this.raid;
       if (!r) return;
       rect(ctx, 0, 0, VW, VH, 'rgba(4,6,13,0.74)');
-      A.panel(ctx, 82, 40, 156, 102, { fill: '#101624' });
+      A.panel(ctx, 58, 40, 204, 102, { fill: '#101624' });
       F.draw(ctx, 'PAUSED', 160, 48, { align: 'center', scale: 2, color: P.gold, outline: true, outlineColor: '#05070d', shadow: 1 });
-      rect(ctx, 94, 66, 132, 1, P.edge);
-      F.draw(ctx, 'HAUL ' + fmt(r.haul) + '  ·  KILLS ' + r.kills + '  ·  ' + fmtTime(r.elapsed), 160, 71, {
+      rect(ctx, 70, 66, 180, 1, P.edge);
+      F.draw(ctx, 'HAUL ' + fmt(r.haul) + ' · KILLS ' + r.kills + ' · ' + fmtTime(r.elapsed), 160, 71, {
         align: 'center', color: P.dim,
       });
 
@@ -310,7 +319,7 @@
         align: 'center', scale: 3, color: main, outline: true, outlineColor: '#05070d', shadow: 1, shadowColor: '#03050b',
       });
       const sub = ok
-        ? 'HAUL SECURED. THE ELEVATOR PULLED YOU OUT.'
+        ? 'HAUL SENT TO YOUR STASH. SELL IT AT THE HUB.'
         : 'KILLED BY ' + res.cause + '. YOUR HAUL WAS LOST.';
       F.draw(ctx, sub, 160, 33, { align: 'center', color: ok ? P.bone : P.dim, shadow: 1 });
       // Corner accents around the heading.
@@ -321,7 +330,7 @@
 
       A.panel(ctx, 34, 44, 252, 96, { fill: '#0d1422', alpha: 0.97 });
       // Left column: haul + stats.
-      F.draw(ctx, ok ? 'HAUL BANKED' : 'HAUL LOST', 46, 51, { color: P.dim });
+      F.draw(ctx, ok ? 'HAUL STASHED' : 'HAUL LOST', 46, 51, { color: P.dim });
       const amount = (ok ? '+' : '-') + fmt(ok ? res.haul : res.lost);
       F.draw(ctx, amount, 46, 60, { scale: 2, color: main, shadow: 1, outline: true, outlineColor: '#05070d' });
       if (res.newBest) {
@@ -329,21 +338,21 @@
       }
       rect(ctx, 46, 87, 106, 1, '#23314a');
       const acc = res.shots > 0 ? Math.min(100, Math.round((100 * res.hits) / res.shots)) : 0;
-      let zoneName = 'WASTELAND';
-      for (const z of D.ZONES) if (z.id === res.zone) zoneName = z.name;
+      const zoneName = res.zoneName || 'WASTELAND';
       const rows = [
         ['KILLS', fmt(res.kills)],
         ['TIME', fmtTime(res.time)],
         ['ACCURACY', acc + '%'],
         ['ZONE', zoneName],
       ];
+      if (res.mapName) rows.push(['MAP', res.mapName]);
       for (let i = 0; i < rows.length; i++) {
-        const y = 92 + i * 10;
+        const y = 90 + i * 9;
         F.draw(ctx, rows[i][0], 46, y, { color: P.faint });
-        F.draw(ctx, rows[i][1], 152, y, { align: 'right', color: P.bone });
+        F.draw(ctx, rows[i][1], 159, y, { align: 'right', color: P.bone });
       }
 
-      rect(ctx, 160, 51, 1, 81, '#23314a');
+      rect(ctx, 164, 51, 1, 83, '#23314a');
 
       // Right column: top salvage.
       F.draw(ctx, 'TOP SALVAGE', 168, 51, { color: P.dim });
@@ -360,7 +369,7 @@
       }
       F.draw(ctx, 'ITEMS ' + fmt(res.itemCount), 168, 128, { color: P.faint });
 
-      F.draw(ctx, 'STASH ' + fmt(res.stash) + ' SALVAGE  ·  BEST HAUL ' + fmt(res.best), 160, 144, {
+      F.draw(ctx, 'SALVAGE ' + fmt(res.salvage) + ' · STASH ' + fmt(res.stash) + ' · BEST HAUL ' + fmt(res.best), 160, 144, {
         align: 'center', color: P.dim, shadow: 1,
       });
 

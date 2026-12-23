@@ -392,6 +392,8 @@
       });
       this.burst(e.x, e.y, big ? 8 : 4, ['#1b2230', '#4a5667', '#9db0c6'], { speed: [20, 70], life: [0.3, 0.6], size: 2 });
 
+      this.explode(e.x, e.y, big, e.def.color);
+
       const base = e.type === 'scrapper' ? [5, 12] : (e.type === 'wasp' ? [8, 16] : [22, 38]);
       if (Math.random() < 0.88 || big) {
         this.spawnLootPickup(e.x, e.y, {
@@ -519,6 +521,7 @@
     updateParticles(dt) {
       const r = this.raid;
       if (!r) return;
+      this.updateEffects(dt);
       for (let i = r.particles.length - 1; i >= 0; i--) {
         const q = r.particles[i];
         q.life -= dt;

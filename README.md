@@ -15,26 +15,46 @@ Click or press any key once to wake up the synthesised audio.
 - `F` toggles fullscreen.
 - The game renders at 320x180 and is scaled up with crisp pixels.
 - Progress is saved in `localStorage` under `eight-bit-raider-save-v1`.
-- **Test build note:** the player currently has 4x health (400 base HP, +80 per
-  Armor Plating level; med-gels heal 180) and 3x ammo (SMG starts 24/360; ammo
-  pickups and reserves for all weapons are tripled). Change `PLAYER_HP_MULT` and
+- **Test build note:** the player currently has 8x health (800 base HP, +160 per
+  Armor Plating level; med-gels heal 360) and 8x ammo (SMG starts 24/960; ammo
+  pickups and reserves for all weapons are multiplied by 8). Change `PLAYER_HP_MULT` and
   `START_AMMO_MULT` in `js/data.js` back to `1` for the original balance.
+
+## Maps
+
+Two operation areas are available from the hub. Switch with `A` / `D`, the left/right
+arrow keys, or the `<` `>` buttons above the menu; the last choice is remembered.
+
+- **The Wasteland** (`SCRAP FIELDS // BALANCED`) - the original map. Drop in at the
+  southwest Drop Zone and push north-east through Relay Outpost and the Scrapyard to
+  ARC Foundry and the elevator pad. 20 crates, 32 ARC machines, five zones.
+- **Flooded Docks** (`TOXIC WATER // HIGH RISK`) - a second, fully separate 50x34
+  layout. Drop in at the south-east South Quay, fight through the Container Yard or
+  wade the Sluice Channel, cross the Toxic Basin bridges, and extract from the pad
+  in the north-east Cargo Terminal. 20 crates, 31 ARC machines, six zones
+  (Pump Station, Toxic Basin, Cargo Terminal, Container Yard, Sluice Channel,
+  South Quay).
 
 ## The raid loop
 
-1. **Deploy** from the hub. You start in the southwest Drop Zone with a Rustler SMG
-   (24 in the mag + spare rounds, 360 at the default 3x ammo setting), 2 med-gels
-   and an empty second weapon slot.
-2. **Scavenge** the map: 20 crates across four zones (Drop Zone, Relay Outpost,
-   Scrapyard, ARC Foundry). Better zones mean better loot and meaner machines.
-   Weapon cases hand out a Longbolt, Scrap Cannon or Arc Carbine.
-3. **Fight or sneak** past 32 ARC machines: Scrappers (melee rushers), Wasps
-   (hovering shooters) and Sentinels (triple-shot bruisers).
-4. **Call the elevator** on the striped pad in the top-right (ARC Foundry).
-   Hold out for the 24 second countdown while reinforcement waves drop in.
+1. **Pick a map and Deploy** from the hub. You start with a Rustler SMG (24 in the
+   mag + spare rounds), 2 med-gels and an empty second weapon slot, in the Drop Zone
+   on the Wasteland or the South Quay on Flooded Docks.
+2. **Scavenge** the map: 20 crates per map. Better zones mean better loot and meaner
+   machines. Weapon cases hand out a Longbolt, Scrap Cannon or Arc Carbine.
+   With both slots full, the weapon you are holding is left on the ground in its place.
+3. **Fight or sneak** past ARC machines: Scrappers (melee rushers), Wasps (hovering
+   shooters) and Sentinels (triple-shot bruisers).
+4. **Call the elevator** on the striped pad marked on your minimap (top-right ARC
+   Foundry on the Wasteland, top-right Cargo Terminal on Flooded Docks). Hold out
+   for the 24 second countdown while reinforcement waves drop in.
 5. **Extract**: once the elevator reads READY, stand on the pad to board.
-   Your haul is banked as salvage.
+   Your haul moves to your stash.
 6. **If you die**, the haul from that raid is lost - only your kill count stays.
+   Abandoning a raid works the same way.
+
+Extracted items stay in the **Stash** on the hub, which has no size limit, until you
+sell them for salvage, one stack at a time or all at once.
 
 Spend salvage in the **Workshop** on permanent upgrades to Armor Plating,
 Weapon Tuning and Scavenger Rig, each with three levels.
@@ -48,19 +68,22 @@ Weapon Tuning and Scavenger Rig, each with three levels.
 | Left mouse button | Fire (hold for automatic weapons) |
 | `E` | Open crate / take weapon / call elevator |
 | `R` | Reload |
-| `Q` | Use a med-gel (+180 HP in this 4x health build) |
+| `Q` | Use a med-gel (+360 HP in this 8x health build) |
 | `1` / `2` | Switch weapon slot |
+| `Tab` / `I` | Open / close the backpack (freezes the raid; `W A S D`, arrows or mouse to select) |
 | `Shift` | Sprint (uses stamina) |
 | `Space` | Dash (brief invulnerability) |
 | `Esc` / `P` | Pause (while paused: `X` abandons the raid) |
 | `M` | Mute / unmute |
 | `F` | Fullscreen |
 | `Enter` | Confirm / deploy / redeploy |
+| `A` / `D` or `←` / `→` (hub) | Switch map |
 | `H` | How to play, from the hub |
 | `U` | Workshop, from the hub |
+| `I` / `Tab` (hub) | Stash (`E` sells the selected stack, `X` sells everything) |
 
-The hub also works with the mouse: hover and click the menu buttons, workshop
-upgrades, pause options and results buttons.
+The hub also works with the mouse: hover and click the map arrows, menu buttons,
+workshop upgrades, pause options and results buttons.
 
 ## Reading the HUD
 
@@ -69,7 +92,8 @@ upgrades, pause options and results buttons.
 - **Top right** - minimap. Orange blocks are the elevator pad, red blips are
   alerted machines, dim dots are idle machines close to you.
 - **Bottom left** - weapon slots with magazine / reserve ammo and reload bar.
-- **Bottom right** - current haul and kill count.
+- **Bottom right** - current haul and kill count. Press `Tab` to open the backpack and
+  see the haul as item stacks, sorted by value.
 - An off-screen arrow always points toward the elevator pad with a rough distance.
 
 ## Project layout
@@ -79,14 +103,16 @@ index.html      page shell + script load order
 style.css       cabinet, scaling and scanline frame
 js/font.js      binned bitmap font (ASCII + a few symbols)
 js/audio.js     Web Audio synth: sound effects and three chiptune tracks
-js/data.js      palette, weapons, upgrades, loot tables, map, spawns, zones
+js/data.js      palette, weapons, upgrades, loot tables, maps, spawns, zones
 js/world.js     tile map, collision, line of sight, flow field, cached terrain art
 js/art.js       sprite and UI drawing primitives
 js/game.js      save data, input, menu state, raid lifecycle, main loop
 js/raid.js      player movement, shooting, looting, pickups, elevator
 js/combat.js    enemy AI, projectiles, damage, drops, particles, camera
 js/render.js    title/help/workshop screens and the raid world renderer
+js/lighting.js  lightmap, glow, cast shadows, dust, scorch marks, shockwaves
 js/hud.js       in-raid HUD, minimap, prompts, pause and results screens
+js/inventory.js backpack and stash screens: item stacks, selection, selling
 js/main.js      bootstrap
 ```
 

@@ -315,7 +315,7 @@
         if (d <= 21 && d < bd) { bd = d; best = { type: 'weapon', wp, x: wp.x, y: wp.y }; }
       }
       if (!best && this.onPad(p) && r.elevator.state === 'idle') {
-        best = { type: 'pad', x: D.PAD.x * T, y: D.PAD.y * T };
+        best = { type: 'pad', x: r.map.pad.x * T, y: r.map.pad.y * T };
       }
       return best;
     },
@@ -367,6 +367,7 @@
       this.burst(crate.x, crate.y - 2, 7, [P.gold, '#ffffff', crate.kind === 'weapon' ? P.teal : P.amber], {
         speed: [25, 70], life: [0.22, 0.5], size: 1,
       });
+      this.addFlash(crate.x, crate.y, 44, crate.kind === 'weapon' ? P.teal : P.gold, 0.35);
       this.addFloater(crate.x, crate.y - 12, crate.kind === 'weapon' ? 'WEAPON CASE' : 'CRATE OPENED', crate.kind === 'weapon' ? P.teal : P.dim, 0.8);
 
       if (crate.kind === 'weapon') {
@@ -402,7 +403,9 @@
       let swapped = null;
       if (slot < 0) { slot = p.slot; swapped = p.weapons[slot]; }
       p.weapons[slot] = {
-        id: wp.id, mag: def.mag, reserve: Math.min(def.reserveMax, Math.round(def.reserve * 0.75)),
+        id: wp.id,
+        mag: wp.mag == null ? def.mag : wp.mag,
+        reserve: wp.reserve == null ? Math.min(def.reserveMax, Math.round(def.reserve * 0.75)) : wp.reserve,
       };
       p.slot = slot;
       p.reloading = false;
@@ -412,6 +415,13 @@
       p.fireCooldown = Math.max(p.fireCooldown, 0.22);
       p.weaponId = wp.id;
       r.weaponPickups = r.weaponPickups.filter((w) => w !== wp);
+      if (swapped) {
+        // Leave the old weapon where the new one was, with its ammo, so the swap can be undone.
+        const old = WEAPONS[swapped.id];
+        r.weaponPickups.push({
+          x: wp.x, y: wp.y, id: swapped.id, def: old, color: old.rarityColor, mag: swapped.mag, reserve: swapped.reserve,
+        });
+      }
       this.audio.sfx('weapon');
       this.addToast(swapped ? 'WEAPON SWAPPED' : 'WEAPON ACQUIRED', def.name, def.rarityColor, 2.4);
       this.addFloater(p.x, p.y - 12, def.name, def.rarityColor, 1.1);
@@ -434,7 +444,7 @@
       this.audio.setIntensity(2);
       r.cam.shake = Math.max(r.cam.shake, 2.2);
       this.addToast('ELEVATOR CALLED', 'HOLD OUT - THEN GET ON THE PAD', P.amber, 3.4);
-      this.burst(D.PAD.x * T, D.PAD.y * T, 16, [P.amber, P.gold, '#ffffff'], { speed: [20, 85], life: [0.3, 0.7], size: 1 });
+      this.burst(r.map.pad.x * T, r.map.pad.y * T, 16, [P.amber, P.gold, '#ffffff'], { speed: [20, 85], life: [0.3, 0.7], size: 1 });
       for (const e of r.enemies) {
         if (e.alive && Math.hypot(e.x - p.x, e.y - p.y) < 290) this.alertEnemy(e);
       }
@@ -446,7 +456,7 @@
       for (const e of r.enemies) if (e.alive && e.wave) waveActive++;
       if (waveActive >= 6) return;
       const count = initial ? 2 : (el.timer > 14 ? 2 : 3);
-      const pool = D.WAVE_SPAWNS.map((s) => ({ x: s.x * T + T / 2, y: s.y * T + T / 2 }));
+      const pool = r.map.waveSpawns.map((s) => ({ x: s.x * T + T / 2, y: s.y * T + T / 2 }));
       let spawned = 0;
       for (let i = 0; i < count && waveActive + spawned < 6; i++) {
         if (!pool.length) break;
@@ -457,6 +467,8 @@
         const roll = Math.random();
         let type = roll < 0.5 ? 'scrapper' : (roll < 0.83 ? 'wasp' : 'sentinel');
         if (initial && i === 0) type = 'scrapper';
+        // Sentinels are too wide for tight tiles: fall back to a scrapper if the slot is cramped.
+        if (type === 'sentinel' && this.world.circleSolid(pick.x, pick.y, D.ENEMY_DEFS.sentinel.radius)) type = 'scrapper';
         const e = this.makeEnemy(type, pick.x, pick.y, { homeX: pick.x, homeY: pick.y, alerted: true, wave: true });
         e.spawnT = 0.4;
         e.cd = 0.55 + Math.random() * 0.7;
@@ -491,7 +503,7 @@
           this.audio.setIntensity(1);
           this.addToast('ELEVATOR READY', 'GET ON THE PAD TO EXTRACT', P.green, 3.6);
           r.cam.shake = Math.max(r.cam.shake, 2);
-          this.burst(D.PAD.x * T, D.PAD.y * T, 22, [P.green, P.gold, '#ffffff', P.teal], { speed: [20, 95], life: [0.35, 0.8], size: 1 });
+          this.burst(r.map.pad.x * T, r.map.pad.y * T, 22, [P.green, P.gold, '#ffffff', P.teal], { speed: [20, 95], life: [0.35, 0.8], size: 1 });
         }
       } else if (el.state === 'ready') {
         if (this.onPad(p)) {
@@ -534,7 +546,7 @@
           pk.vx *= f; pk.vy *= f;
           continue;
         }
-        const canCollect = pk.type !== 'med' || p.meds < p.maxMeds;
+        const canCollect = pk.type === 'med' ? p.meds < p.maxMeds : (pk.type !== 'ammo' || this.needsAmmo());
         if (!canCollect) continue;
         const dx = p.x - pk.x, dy = p.y - pk.y;
         const d = Math.hypot(dx, dy) || 0.001;
@@ -561,9 +573,9 @@
         if (r.pickupSfxCd <= 0) { this.audio.sfx('pickup'); r.pickupSfxCd = 0.07; }
       } else if (pk.type === 'ammo') {
         const added = this.addAmmo();
-        this.addFloater(p.x, p.y - 10, added > 0 ? '+' + added + ' AMMO' : 'AMMO FULL', added > 0 ? P.gold : P.dim, 0.85);
+        this.addFloater(p.x, p.y - 10, '+' + added + ' AMMO', P.gold, 0.85);
         this.burst(pk.x, pk.y, 4, [P.gold, '#ffffff'], { speed: [10, 40], life: [0.15, 0.35], size: 1 });
-        if (added > 0 && r.pickupSfxCd <= 0) { this.audio.sfx('pickup'); r.pickupSfxCd = 0.07; }
+        if (r.pickupSfxCd <= 0) { this.audio.sfx('pickup'); r.pickupSfxCd = 0.07; }
       } else if (pk.type === 'med') {
         if (p.meds < p.maxMeds) {
           p.meds++;
@@ -572,6 +584,10 @@
           if (r.pickupSfxCd <= 0) { this.audio.sfx('pickup'); r.pickupSfxCd = 0.07; }
         }
       }
+    },
+
+    needsAmmo() {
+      return this.raid.player.weapons.some((w) => w && w.reserve < WEAPONS[w.id].reserveMax);
     },
 
     addAmmo() {
@@ -590,7 +606,7 @@
 
     updateZones() {
       const r = this.raid, p = r.player;
-      const z = this.zoneAt(p.x, p.y);
+      const z = this.zoneAt(p.x, p.y, r.map);
       const id = z ? z.id : null;
       if (z && id !== r.zoneId) {
         r.zoneToast = { text: z.name, sub: z.sub, t: 0, dur: 3.0 };

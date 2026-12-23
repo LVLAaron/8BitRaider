@@ -77,7 +77,7 @@
       id: 'tuning', name: 'WEAPON TUNING', desc: '+12% DAMAGE', costs: [180, 380, 650], max: 3, color: PAL.amber,
     },
     {
-      id: 'scavenger', name: 'SCAVENGER RIG', desc: '+12% SALVAGE', costs: [120, 260, 460], max: 3, color: PAL.teal,
+      id: 'scavenger', name: 'SCAVENGER RIG', desc: '+12% ITEM VALUE', costs: [120, 260, 460], max: 3, color: PAL.teal,
     },
   ];
 
@@ -129,137 +129,264 @@
    *  r  rock            t  dead tree        c  scrap container
    *  p  pipe / machine
    */
-  const MAP_ROWS = [
-    'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr', // 0
-    'rr..tt..rr..,...r.....rr....t.rr..rr..rr..tt...rrr', // 1
-    '.r..t...,...,...r......,....t.HHHHHHHHHHHHHHHHHHHr', // 2
-    '..,...t.......r...t..,......,.H=============xxxxHr', // 3
-    'rr..t...r.......tt...t...,....H==pp=========xxxxHr', // 4
-    '..tt........,...rr........,...H=====p=======xxxxHr', // 5
-    'r..t...r################.,..t.H=============HHHHHr', // 6
-    'r.,..t..#fffffff#ffffff#..,...====p=============Hr', // 7
-    'r..t...r#fffffff#ffffff#...t..===p==============Hr', // 8
-    '.,..t..r#ffffffffffffff#.,..t.H===pp============Hr', // 9
-    'rr....t.#fffffffffffffff::..t.H=================Hr', // 10
-    'r..,....#fffffff#fffffff::.,..H=================Hr', // 11
-    'r..t....#fffffff#ffffff#::,...H==p==p===========Hr', // 12
-    'r......r#ffffffffffffff#::..,.H=================Hr', // 13
-    '..,...r.#fffffff#ffffff#::t..,HHHH==HHHHHH==HHHHHr', // 14
-    'r..,..t.######ff########::.,..::::::::::::::::..,.', // 15
-    'r....t..,...,....t....r.::::::::::::::::::::::..t.', // 16
-    'r.,..t.....t...r..,....t::.,....,.::..t...::..r...', // 17
-    '..t...r...,....t..,...,r::....t...::.,...,::...t..', // 18
-    'r...t.......,...t.r..,..::..t...,.::..,...::..,,..', // 19
-    'r.,....t......r...t....r::.,....,.::t...r,::..,r..', // 20
-    'r...t..,....,.t..cc.c...::c..,.c..::..c...::~~~~..', // 21
-    'r..,....t...t..,.c....c.::..cc.c..::...c..::~~~~..', // 22
-    'r.....t....,..t..c...c..::c.....c.::..,...::~~~..r', // 23
-    'r..t....,....c..t..,c..c::.c...cc.::..c...====~~..', // 24
-    'r....,......t...c....c..::c.c.c...::.c...,..==~~..', // 25
-    'r..,...t.......c......cc::.c...c..::c...~~~~==...r', // 26
-    'r.....t.....,....c..c..c::..c....c::c...~~~~==.,..', // 27
-    'r.,.::::::::::::::::::::::::::::::::::::~~~...~~~r', // 28
-    'r...::::::::::::::::::::::::::::::::::::~~~...~~~r', // 29
-    'r..,...t....t...c......c....t.c..cc...t......,~~~r', // 30
-    'rr....t......t...c....,...r.....t.....,...,...t...', // 31
-    'rrrttrrttrrrttrrrttrrttrrttrrrrrrttrrrttrttrrrttrr', // 32
-    'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr', // 33
+  const MAPS = [
+    {
+      id: 'wasteland',
+      name: 'THE WASTELAND',
+      sub: 'SCRAP FIELDS // BALANCED',
+      mapW: 50,
+      mapH: 34,
+      rows: [
+        'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr', // 0
+        'rr..tt..rr..,...r.....rr....t.rr..rr..rr..tt...rrr', // 1
+        '.r..t...,...,...r......,....t.HHHHHHHHHHHHHHHHHHHr', // 2
+        '..,...t.......r...t..,......,.H=============xxxxHr', // 3
+        'rr..t...r.......tt...t...,....H==pp=========xxxxHr', // 4
+        '..tt........,...rr........,...H=====p=======xxxxHr', // 5
+        'r..t...r################.,..t.H=============HHHHHr', // 6
+        'r.,..t..#fffffff#ffffff#..,...====p=============Hr', // 7
+        'r..t...r#fffffff#ffffff#...t..===p==============Hr', // 8
+        '.,..t..r#ffffffffffffff#.,..t.H===pp============Hr', // 9
+        'rr....t.#fffffffffffffff::..t.H=================Hr', // 10
+        'r..,....#fffffff#fffffff::.,..H=================Hr', // 11
+        'r..t....#fffffff#ffffff#::,...H==p==p===========Hr', // 12
+        'r......r#ffffffffffffff#::..,.H=================Hr', // 13
+        '..,...r.#fffffff#ffffff#::t..,HHHH==HHHHHH==HHHHHr', // 14
+        'r..,..t.######ff########::.,..::::::::::::::::..,.', // 15
+        'r....t..,...,....t....r.::::::::::::::::::::::..t.', // 16
+        'r.,..t.....t...r..,....t::.,....,.::..t...::..r...', // 17
+        '..t...r...,....t..,...,r::....t...::.,...,::...t..', // 18
+        'r...t.......,...t.r..,..::..t...,.::..,...::..,,..', // 19
+        'r.,....t......r...t....r::.,....,.::t...r,::..,r..', // 20
+        'r...t..,....,.t..cc.c...::c..,.c..::..c...::~~~~..', // 21
+        'r..,....t...t..,.c....c.::..cc.c..::...c..::~~~~..', // 22
+        'r.....t....,..t..c...c..::c.....c.::..,...::~~~..r', // 23
+        'r..t....,....c..t..,c..c::.c...cc.::..c...====~~..', // 24
+        'r....,......t...c....c..::c.c.c...::.c...,..==~~..', // 25
+        'r..,...t.......c......cc::.c...c..::c...~~~~==...r', // 26
+        'r.....t.....,....c..c..c::..c....c::c...~~~~==.,..', // 27
+        'r.,.::::::::::::::::::::::::::::::::::::~~~...~~~r', // 28
+        'r...::::::::::::::::::::::::::::::::::::~~~...~~~r', // 29
+        'r..,...t....t...c......c....t.c..cc...t......,~~~r', // 30
+        'rr....t......t...c....,...r.....t.....,...,...t...', // 31
+        'rrrttrrttrrrttrrrttrrttrrttrrrrrrttrrrttrttrrrttrr', // 32
+        'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr', // 33
+      ],
+      spawn: { x: 5.5, y: 29.5 },
+      crates: [
+        // Drop zone
+        { x: 2, y: 30, tier: 1, kind: 'supply' },
+        { x: 4, y: 31, tier: 1, kind: 'supply' },
+        // Relay Outpost
+        { x: 10, y: 8, tier: 2, kind: 'supply' },
+        { x: 20, y: 8, tier: 2, kind: 'supply' },
+        { x: 14, y: 13, tier: 2, kind: 'weapon' },
+        { x: 21, y: 14, tier: 3, kind: 'supply' },
+        // Scrapyard
+        { x: 27, y: 22, tier: 2, kind: 'supply' },
+        { x: 33, y: 24, tier: 2, kind: 'supply' },
+        { x: 29, y: 25, tier: 2, kind: 'supply' },
+        { x: 21, y: 26, tier: 1, kind: 'supply' },
+        { x: 37, y: 24, tier: 2, kind: 'weapon' },
+        { x: 22, y: 24, tier: 2, kind: 'supply' },
+        // Toxic Marsh
+        { x: 48, y: 22, tier: 3, kind: 'supply' },
+        { x: 45, y: 29, tier: 3, kind: 'supply' },
+        { x: 41, y: 30, tier: 2, kind: 'supply' },
+        // ARC Foundry
+        { x: 33, y: 3, tier: 3, kind: 'supply' },
+        { x: 32, y: 5, tier: 3, kind: 'supply' },
+        { x: 39, y: 10, tier: 3, kind: 'supply' },
+        { x: 41, y: 12, tier: 2, kind: 'supply' },
+        { x: 46, y: 11, tier: 3, kind: 'weapon' },
+      ],
+      enemySpawns: [
+        // Approach / roads
+        { type: 'scrapper', x: 16, y: 28 },
+        { type: 'scrapper', x: 14, y: 31 },
+        { type: 'wasp', x: 14, y: 25 },
+        // Scrapyard
+        { type: 'scrapper', x: 22, y: 23 },
+        { type: 'scrapper', x: 28, y: 24 },
+        { type: 'scrapper', x: 32, y: 26 },
+        { type: 'scrapper', x: 22, y: 27 },
+        { type: 'scrapper', x: 38, y: 26 },
+        { type: 'wasp', x: 30, y: 23 },
+        { type: 'wasp', x: 36, y: 25 },
+        // Relay Outpost
+        { type: 'scrapper', x: 12, y: 9 },
+        { type: 'scrapper', x: 21, y: 12 },
+        { type: 'wasp', x: 19, y: 10 },
+        { type: 'wasp', x: 13, y: 13 },
+        { type: 'sentinel', x: 20, y: 9 },
+        // Toxic Marsh
+        { type: 'wasp', x: 48, y: 23 },
+        { type: 'wasp', x: 44, y: 25 },
+        { type: 'wasp', x: 41, y: 22 },
+        { type: 'scrapper', x: 43, y: 28 },
+        { type: 'scrapper', x: 42, y: 30 },
+        // ARC Foundry
+        { type: 'sentinel', x: 37, y: 9 },
+        { type: 'sentinel', x: 44, y: 9 },
+        { type: 'wasp', x: 42, y: 7 },
+        { type: 'wasp', x: 35, y: 12 },
+        { type: 'wasp', x: 42, y: 4 },
+        { type: 'scrapper', x: 40, y: 8 },
+        { type: 'scrapper', x: 45, y: 12 },
+        { type: 'scrapper', x: 32, y: 12 },
+        // Outside Foundry
+        { type: 'scrapper', x: 30, y: 16 },
+        { type: 'wasp', x: 39, y: 17 },
+        { type: 'scrapper', x: 34, y: 20 },
+        { type: 'scrapper', x: 12, y: 18 },
+      ],
+      // Reinforcements that arrive once the elevator is called.
+      waveSpawns: [
+        { x: 32, y: 8 }, { x: 35, y: 13 }, { x: 44, y: 12 }, { x: 46, y: 8 },
+        { x: 37, y: 17 }, { x: 40, y: 18 }, { x: 41, y: 16 }, { x: 33, y: 18 },
+        { x: 31, y: 12 }, { x: 43, y: 13 }, { x: 40, y: 10 }, { x: 44, y: 17 },
+      ],
+      zones: [
+        { id: 'foundry', name: 'ARC FOUNDRY', x0: 29, y0: 1, x1: 48, y1: 13, sub: 'HIGH VALUE // HIGH RISK' },
+        { id: 'outpost', name: 'RELAY OUTPOST', x0: 8, y0: 6, x1: 23, y1: 15, sub: 'ABANDONED COMMS RELAY' },
+        { id: 'marsh', name: 'TOXIC MARSH', x0: 40, y0: 21, x1: 49, y1: 31, sub: 'DO NOT DRINK THE WATER' },
+        { id: 'scrapyard', name: 'SCRAPYARD', x0: 15, y0: 21, x1: 39, y1: 31, sub: 'SALVAGE RICH // SCRAPPER NESTS' },
+        { id: 'drop', name: 'DROP ZONE', x0: 0, y0: 25, x1: 14, y1: 33, sub: "DON'T LOOK BACK" },
+      ],
+      pad: { x: 46, y: 4.5 },
+      padTile: { x0: 44, y0: 3, x1: 47, y1: 5 },
+    },
+    {
+      id: 'docks',
+      name: 'FLOODED DOCKS',
+      sub: 'TOXIC WATER // HIGH RISK',
+      mapW: 50,
+      mapH: 34,
+      rows: [
+        'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr', // 0
+        'r############rrrrrrrrrrrrrrrrrrrrrrHHHHHHHHHHHHHHr', // 1
+        'r#=======fff#.~~~~~~~~~~~~~~~~~~~~.HffffffffffffHr', // 2
+        'r#=======fff#.~~~~~~~~~~~~~~~~~~~~.HffffffffxxxxHr', // 3
+        'r#=======fff#.~~~~~~~~~~~~~~~r~~~~.HffccffffxxxxHr', // 4
+        'r#=======fff#.~~~~~~~p=====p~~~~~~.HffffffffxxxxHr', // 5
+        'r#fffffffff==.~~~~~~~=======~~~~~~.HffffffffffffHr', // 6
+        'r#ffccfffff=====================================Hr', // 7
+        'r#ffffffpff=====================================Hr', // 8
+        'r#ffffffpfff#.~~~~~~~=======~~~~~~.HffffffffffffHr', // 9
+        'r#fccfffffff#.~~~~~~~p=====p~~~~~~.HffffffffccffHr', // 10
+        'r#ffffffppff#.~~~~~~~~~~~~~~~~~~~~.HfccfffffccffHr', // 11
+        'r#ffffffffff#.~~~~~r~~~~~~~~~~~~~~.HfccfffffffffHr', // 12
+        'r########fff#.~~~c~~~~~~~~~~~~~~~~.HffffpppfffffHr', // 13
+        'r,..,....ffff..........===.........HffffffffffppHr', // 14
+        'r~~~~==~~~............:===.........HccffffffffffHr', // 15
+        'r~r~~==~~~.t.......,..::........,t.HffffffffffffHr', // 16
+        'r~~~~==r~~.,ccc.ccc,..::,ccc.c..,..H============Hr', // 17
+        'r~~~~==~~~..c....,c...::.c...cc::......====......r', // 18
+        'r~ff===~~~.,c.....c.,.::,c...cc::,..============.r', // 19
+        'r~fpf==~r~..,.,.......::.,.,...::...ffffffffffffrr', // 20
+        'r~ff===~~~,......,..p.::......,::...fffffffccfff.r', // 21
+        'r~~~~==~~~.....,......::..p.,..::...ffcccfffffff.r', // 22
+        'r~========:::::::::::::::::::::::::::fcfffffffffrr', // 23
+        'r~========:::::::::::::::::::::::::::fffffffffff.r', // 24
+        'r~~~~==~~~....,,......::...,,..::...ffffffffccff.r', // 25
+        'r~~~~==~~~..ccc..ccc.,::.ccc.ccc:.,.ffffffffffffrr', // 26
+        'r~ff===~~~,..,c..c....::.c,..c.::...fffccfffffff.r', // 27
+        'r~fpf==~~~....c..c....::.c...c.::...ffffffffffff.r', // 28
+        'r~ff===r~~..:::::::::::::::::::::::::fffffffffffrr', // 29
+        'r~~~~==~~~.,:::::::::::::::::::::::::fffffppffff.r', // 30
+        'r~~~~==~r~...t.c.,c...::..c..c,,.t..============.r', // 31
+        'r~~~~==~~~.,........,.::,........,..rffrffrffrff.r', // 32
+        'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr', // 33
+      ],
+      spawn: { x: 45.5, y: 29.5 },
+      crates: [
+        // South Quay
+        { x: 42, y: 27, tier: 1, kind: 'supply' },
+        { x: 46, y: 26, tier: 1, kind: 'supply' },
+        // Sluice Channel
+        { x: 2, y: 20, tier: 3, kind: 'supply' },
+        { x: 2, y: 28, tier: 3, kind: 'supply' },
+        { x: 6, y: 17, tier: 2, kind: 'supply' },
+        // Container Yard
+        { x: 11, y: 25, tier: 1, kind: 'supply' },
+        { x: 15, y: 21, tier: 2, kind: 'supply' },
+        { x: 20, y: 18, tier: 2, kind: 'supply' },
+        { x: 27, y: 21, tier: 2, kind: 'supply' },
+        { x: 33, y: 21, tier: 2, kind: 'weapon' },
+        { x: 20, y: 30, tier: 2, kind: 'supply' },
+        { x: 28, y: 28, tier: 2, kind: 'supply' },
+        // Toxic Basin
+        { x: 22, y: 6, tier: 3, kind: 'weapon' },
+        { x: 26, y: 9, tier: 3, kind: 'supply' },
+        { x: 16, y: 8, tier: 2, kind: 'supply' },
+        // Cargo Terminal
+        { x: 36, y: 3, tier: 3, kind: 'supply' },
+        { x: 41, y: 3, tier: 3, kind: 'supply' },
+        { x: 43, y: 14, tier: 2, kind: 'supply' },
+        { x: 46, y: 8, tier: 3, kind: 'weapon' },
+        { x: 37, y: 14, tier: 3, kind: 'supply' },
+      ],
+      enemySpawns: [
+        // South Quay
+        { type: 'scrapper', x: 37, y: 26 },
+        { type: 'scrapper', x: 36, y: 30 },
+        { type: 'wasp', x: 40, y: 21 },
+        // Sluice Channel
+        { type: 'wasp', x: 5, y: 18 },
+        { type: 'wasp', x: 5, y: 28 },
+        { type: 'scrapper', x: 5, y: 20 },
+        { type: 'scrapper', x: 5, y: 27 },
+        { type: 'scrapper', x: 3, y: 21 },
+        // Container Yard
+        { type: 'scrapper', x: 14, y: 16 },
+        { type: 'scrapper', x: 20, y: 17 },
+        { type: 'scrapper', x: 27, y: 20 },
+        { type: 'scrapper', x: 19, y: 25 },
+        { type: 'scrapper', x: 28, y: 25 },
+        { type: 'wasp', x: 22, y: 21 },
+        { type: 'wasp', x: 29, y: 25 },
+        // Toxic Basin
+        { type: 'wasp', x: 17, y: 6 },
+        { type: 'wasp', x: 24, y: 11 },
+        { type: 'wasp', x: 31, y: 6 },
+        { type: 'sentinel', x: 25, y: 6 },
+        // Cargo Terminal
+        { type: 'sentinel', x: 40, y: 5 },
+        { type: 'sentinel', x: 45, y: 13 },
+        { type: 'wasp', x: 37, y: 8 },
+        { type: 'wasp', x: 42, y: 9 },
+        { type: 'wasp', x: 42, y: 5 },
+        { type: 'scrapper', x: 36, y: 10 },
+        { type: 'scrapper', x: 41, y: 12 },
+        { type: 'scrapper', x: 46, y: 9 },
+        // Pump Station
+        { type: 'sentinel', x: 6, y: 10 },
+        { type: 'wasp', x: 7, y: 3 },
+        { type: 'scrapper', x: 10, y: 8 },
+        { type: 'scrapper', x: 13, y: 12 },
+      ],
+      waveSpawns: [
+        { x: 5, y: 14 }, { x: 7, y: 14 }, { x: 9, y: 14 }, { x: 11, y: 14 },
+        { x: 13, y: 4 }, { x: 13, y: 10 }, { x: 13, y: 12 }, { x: 14, y: 7 },
+        { x: 16, y: 8 }, { x: 30, y: 7 }, { x: 39, y: 17 }, { x: 42, y: 6 },
+      ],
+      zones: [
+        { id: 'pump', name: 'PUMP STATION', x0: 1, y0: 1, x1: 12, y1: 14, sub: 'FLOOD CONTROL // CRATE CACHE' },
+        { id: 'basin', name: 'TOXIC BASIN', x0: 13, y0: 1, x1: 34, y1: 14, sub: 'DO NOT DRINK THE WATER' },
+        { id: 'terminal', name: 'CARGO TERMINAL', x0: 35, y0: 1, x1: 48, y1: 17, sub: 'HIGH VALUE // EXTRACTION PAD' },
+        { id: 'yard', name: 'CONTAINER YARD', x0: 10, y0: 15, x1: 34, y1: 32, sub: 'SCRAPPER NESTS // GOOD LOOT' },
+        { id: 'sluice', name: 'SLUICE CHANNEL', x0: 1, y0: 15, x1: 9, y1: 32, sub: 'TOXIC RUNOFF // WASPS' },
+        { id: 'quay', name: 'SOUTH QUAY', x0: 35, y0: 18, x1: 48, y1: 32, sub: "DROP ZONE // DON'T LOOK BACK" },
+      ],
+      pad: { x: 46, y: 4.5 },
+      padTile: { x0: 44, y0: 3, x1: 47, y1: 5 },
+    },
   ];
-  const MAP_W = 50;
-  const MAP_H = 34;
 
-  const SPAWN = { x: 5.5, y: 29.5 };
-
-  const CRATES = [
-    // Drop zone
-    { x: 2, y: 30, tier: 1, kind: 'supply' },
-    { x: 4, y: 31, tier: 1, kind: 'supply' },
-    // Relay Outpost
-    { x: 10, y: 8, tier: 2, kind: 'supply' },
-    { x: 20, y: 8, tier: 2, kind: 'supply' },
-    { x: 14, y: 13, tier: 2, kind: 'weapon' },
-    { x: 21, y: 14, tier: 3, kind: 'supply' },
-    // Scrapyard
-    { x: 27, y: 22, tier: 2, kind: 'supply' },
-    { x: 33, y: 24, tier: 2, kind: 'supply' },
-    { x: 29, y: 25, tier: 2, kind: 'supply' },
-    { x: 21, y: 26, tier: 1, kind: 'supply' },
-    { x: 37, y: 24, tier: 2, kind: 'weapon' },
-    { x: 22, y: 24, tier: 2, kind: 'supply' },
-    // Toxic Marsh
-    { x: 48, y: 22, tier: 3, kind: 'supply' },
-    { x: 45, y: 29, tier: 3, kind: 'supply' },
-    { x: 41, y: 30, tier: 2, kind: 'supply' },
-    // ARC Foundry
-    { x: 33, y: 3, tier: 3, kind: 'supply' },
-    { x: 32, y: 5, tier: 3, kind: 'supply' },
-    { x: 39, y: 10, tier: 3, kind: 'supply' },
-    { x: 41, y: 12, tier: 2, kind: 'supply' },
-    { x: 46, y: 11, tier: 3, kind: 'weapon' },
-  ];
-
-  const ENEMY_SPAWNS = [
-    // Approach / roads
-    { type: 'scrapper', x: 16, y: 28 },
-    { type: 'scrapper', x: 14, y: 31 },
-    { type: 'wasp', x: 14, y: 25 },
-    // Scrapyard
-    { type: 'scrapper', x: 22, y: 23 },
-    { type: 'scrapper', x: 28, y: 24 },
-    { type: 'scrapper', x: 32, y: 26 },
-    { type: 'scrapper', x: 22, y: 27 },
-    { type: 'scrapper', x: 38, y: 26 },
-    { type: 'wasp', x: 30, y: 23 },
-    { type: 'wasp', x: 36, y: 25 },
-    // Relay Outpost
-    { type: 'scrapper', x: 12, y: 9 },
-    { type: 'scrapper', x: 21, y: 12 },
-    { type: 'wasp', x: 19, y: 10 },
-    { type: 'wasp', x: 13, y: 13 },
-    { type: 'sentinel', x: 20, y: 9 },
-    // Toxic Marsh
-    { type: 'wasp', x: 48, y: 23 },
-    { type: 'wasp', x: 44, y: 25 },
-    { type: 'wasp', x: 41, y: 22 },
-    { type: 'scrapper', x: 43, y: 28 },
-    { type: 'scrapper', x: 42, y: 30 },
-    // ARC Foundry
-    { type: 'sentinel', x: 37, y: 9 },
-    { type: 'sentinel', x: 44, y: 9 },
-    { type: 'wasp', x: 42, y: 7 },
-    { type: 'wasp', x: 35, y: 12 },
-    { type: 'wasp', x: 42, y: 4 },
-    { type: 'scrapper', x: 40, y: 8 },
-    { type: 'scrapper', x: 45, y: 12 },
-    { type: 'scrapper', x: 32, y: 12 },
-    // Outside Foundry
-    { type: 'scrapper', x: 30, y: 16 },
-    { type: 'wasp', x: 39, y: 17 },
-    { type: 'scrapper', x: 34, y: 20 },
-    { type: 'scrapper', x: 12, y: 18 },
-  ];
-
-  // Reinforcements that arrive once the elevator is called.
-  const WAVE_SPAWNS = [
-    { x: 32, y: 8 }, { x: 35, y: 13 }, { x: 44, y: 12 }, { x: 46, y: 8 },
-    { x: 37, y: 17 }, { x: 40, y: 18 }, { x: 41, y: 16 }, { x: 33, y: 18 },
-    { x: 31, y: 12 }, { x: 43, y: 13 }, { x: 40, y: 10 }, { x: 44, y: 17 },
-  ];
-
-  const ZONES = [
-    { id: 'foundry', name: 'ARC FOUNDRY', x0: 29, y0: 1, x1: 48, y1: 13, sub: 'HIGH VALUE // HIGH RISK' },
-    { id: 'outpost', name: 'RELAY OUTPOST', x0: 8, y0: 6, x1: 23, y1: 15, sub: 'ABANDONED COMMS RELAY' },
-    { id: 'marsh', name: 'TOXIC MARSH', x0: 40, y0: 21, x1: 49, y1: 31, sub: 'DO NOT DRINK THE WATER' },
-    { id: 'scrapyard', name: 'SCRAPYARD', x0: 15, y0: 21, x1: 39, y1: 31, sub: 'SALVAGE RICH // SCRAPPER NESTS' },
-    { id: 'drop', name: 'DROP ZONE', x0: 0, y0: 25, x1: 14, y1: 33, sub: "DON'T LOOK BACK" },
-  ];
-
-  const PAD = { x: 46, y: 4.5 };
-  const PAD_TILE = { x0: 44, y0: 3, x1: 47, y1: 5 };
   const ELEVATOR_TIME = 24;
 
   window.GameData = {
     VIEW_W, VIEW_H, TILE, PLAYER_HP_MULT, START_AMMO_MULT, PAL, WEAPONS, WEAPON_IDS, UPGRADES, ITEMS, ENEMY_DEFS,
-    MAP_ROWS, MAP_W, MAP_H, SPAWN, CRATES, ENEMY_SPAWNS, WAVE_SPAWNS, ZONES, PAD, PAD_TILE, ELEVATOR_TIME,
+    MAPS, ELEVATOR_TIME,
   };
 })();

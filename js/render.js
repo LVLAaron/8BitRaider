@@ -16,7 +16,7 @@
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   };
 
-  let miniCache = null;
+  const miniCache = Object.create(null);
   let vig = null, vigRed = null;
 
   function rect(ctx, x, y, w, h, col) {
@@ -43,24 +43,26 @@
     vigRed.addColorStop(1, 'rgba(239,75,75,0.92)');
   }
 
-  function getMini() {
-    if (miniCache) return miniCache;
+  function getMini(map) {
+    const m = map || D.MAPS[0];
+    const key = m.id || 'map';
+    if (miniCache[key]) return miniCache[key];
     const cv = document.createElement('canvas');
-    cv.width = D.MAP_W; cv.height = D.MAP_H;
+    cv.width = m.mapW; cv.height = m.mapH;
     const c = cv.getContext('2d');
     const COL = {
       '#': '#67758c', 'H': '#8da1bb', '=': '#3c4e65', 'x': '#f6a43a', 'f': '#343d50',
       ':': '#2c3044', '~': '#1f6e78', 'r': '#191b26', 't': '#24382d', 'c': '#5a4637',
       'p': '#5a4637', '.': '#222637', ',': '#26332d',
     };
-    for (let y = 0; y < D.MAP_H; y++) {
-      const row = D.MAP_ROWS[y];
-      for (let x = 0; x < D.MAP_W; x++) {
+    for (let y = 0; y < m.mapH; y++) {
+      const row = m.rows[y];
+      for (let x = 0; x < m.mapW; x++) {
         c.fillStyle = COL[row[x]] || '#262a38';
         c.fillRect(x, y, 1, 1);
       }
     }
-    miniCache = cv;
+    miniCache[key] = cv;
     return cv;
   }
 
@@ -78,7 +80,7 @@
     ];
     const right = [
       ['SHIFT', 'SPRINT'], ['SPACE', 'DASH'], ['M', 'MUTE SOUND'],
-      ['F', 'FULLSCREEN'], ['ESC', 'PAUSE'], ['ENTER', 'CONFIRM'],
+      ['F', 'FULLSCREEN'], ['ESC', 'PAUSE'], ['TAB', 'BACKPACK'],
     ];
     const keyRow = (x, y, key, label) => {
       const kw = A.keycap(ctx, x, y, key);
@@ -92,7 +94,7 @@
     rect(ctx, 28, 117, 264, 1, P.edge);
     rect(ctx, 28, 118, 264, 1, '#070a12');
 
-    const brief = "LOOT CRATES AND SCRAP ARC MACHINES. CALL THE ELEVATOR ON THE TOP-RIGHT PAD. HOLD OUT, THEN STAND ON THE PAD TO EXTRACT. IF YOU DIE, YOUR HAUL IS LOST.";
+    const brief = "LOOT CRATES AND SCRAP ARC MACHINES. CALL THE ELEVATOR FROM THE PAD MARKED ON YOUR MINIMAP. HOLD OUT, THEN STAND ON THE PAD TO EXTRACT. IF YOU DIE, YOUR HAUL IS LOST.";
     const lines = F.wrap(brief, 264, 1).split('\n');
     for (let i = 0; i < lines.length; i++) {
       F.draw(ctx, lines[i], 28, 122 + i * 9, { color: i === lines.length - 1 ? P.amber : P.dim });
@@ -150,7 +152,7 @@
       align: 'center', color: m ? m.color : P.dim, shadow: 1,
     });
     F.draw(ctx, '[1] [2] [3] BUY · [ESC] BACK · [M] SOUND', 160, 147, { align: 'center', color: P.faint });
-    F.draw(ctx, 'SALVAGE IS EARNED BY EXTRACTING WITH HAUL', 160, 158, { align: 'center', color: '#55637f' });
+    F.draw(ctx, 'EARN SALVAGE BY SELLING ITEMS IN YOUR STASH', 160, 158, { align: 'center', color: '#55637f' });
   }
 
   Object.assign(window.Game.prototype, {
@@ -167,6 +169,7 @@
       if (this.state === 'menu') this.drawMenu(ctx);
       else if (this.state === 'results') this.drawResults(ctx);
       else if (this.state === 'paused') { this.drawRaid(ctx); this.drawPause(ctx); }
+      else if (this.state === 'inventory') { this.drawRaid(ctx); this.drawInventory(ctx); }
       else this.drawRaid(ctx);
 
       let cur = 'default';
@@ -180,25 +183,39 @@
       const t = this.time;
       A.drawTitleBackdrop(ctx, t);
       A.drawLogo(ctx, 160, 8, t);
-      F.draw(ctx, 'SCAVENGE. SURVIVE. EXTRACT.', 160, 72, {
+      F.draw(ctx, 'SCAVENGE. SURVIVE. EXTRACT.', 160, 68, {
         align: 'center', color: P.bone, shadow: 1, outline: true, outlineColor: '#070912',
       });
 
-      const labels = ['DEPLOY', 'WORKSHOP', 'HOW TO PLAY'];
-      const accents = [P.amber, P.teal, P.edgeHi];
       const open = !!this.overlay;
-      A.panel(ctx, 86, 85, 148, 66, { alpha: 0.95 });
-      for (let i = 0; i < 3; i++) {
-        const y = 90 + i * 19;
+      const map = this.getMap();
+      // Operation-area selector strip.
+      A.panel(ctx, 62, 77, 196, 24, { alpha: 0.95, rivets: false });
+      if (!open) {
+        this.addButton('mapPrev', 66, 82, 16, 15, () => this.cycleMap(-1));
+        this.addButton('mapNext', 238, 82, 16, 15, () => this.cycleMap(1));
+      }
+      const prevHover = !open && this.hoverId === 'mapPrev';
+      const nextHover = !open && this.hoverId === 'mapNext';
+      A.button(ctx, 66, 82, 16, 15, '<', prevHover ? 'hover' : 'normal', { accent: P.teal });
+      A.button(ctx, 238, 82, 16, 15, '>', nextHover ? 'hover' : 'normal', { accent: P.teal });
+      F.draw(ctx, map.name, 160, 81, { align: 'center', color: P.gold, shadow: 1 });
+      F.draw(ctx, map.sub, 160, 90, { align: 'center', color: P.dim });
+
+      const labels = ['DEPLOY', 'STASH', 'WORKSHOP', 'HOW TO PLAY'];
+      const accents = [P.amber, P.gold, P.teal, P.edgeHi];
+      A.panel(ctx, 62, 102, 196, 56, { alpha: 0.95, rivets: false });
+      for (let i = 0; i < labels.length; i++) {
+        const y = 104 + i * 13;
         let st = this.menuIndex === i ? 'selected' : 'normal';
         if (!open) {
           const id = 'menu' + i;
-          this.addButton(id, 94, y, 132, 17, () => { this.menuIndex = i; this.activateMenu(i); });
+          this.addButton(id, 94, y, 132, 13, () => { this.menuIndex = i; this.activateMenu(i); });
           if (this.hoverId === id) st = 'hover';
         } else if (i === this.menuIndex) {
           st = 'selected';
         }
-        A.button(ctx, 94, y, 132, 17, labels[i], st, { accent: accents[i] });
+        A.button(ctx, 94, y, 132, 13, labels[i], st, { accent: accents[i] });
       }
 
       rect(ctx, 0, 159, VW, 21, 'rgba(5,7,15,0.9)');
@@ -207,11 +224,12 @@
       F.draw(ctx, 'SALVAGE ' + fmt(s.salvage) + '  ·  BEST HAUL ' + fmt(s.bestHaul) + '  ·  EXTRACTS ' + fmt(s.extracts),
         160, 162, { align: 'center', color: P.dim });
       F.draw(ctx, 'SOUND ' + (this.audio.muted ? 'OFF' : 'ON') + ' [M]', 8, 171, { color: P.faint });
-      F.draw(ctx, 'ARROWS + ENTER', 160, 171, { align: 'center', color: P.faint });
+      F.draw(ctx, 'A/D MAP · ENTER GO', 160, 171, { align: 'center', color: P.faint });
       F.draw(ctx, '[F] FULLSCREEN', 312, 171, { align: 'right', color: P.faint });
 
       if (this.overlay === 'help') drawHelpOverlay.call(this, ctx);
       else if (this.overlay === 'workshop') drawWorkshop.call(this, ctx);
+      else if (this.overlay === 'stash') this.drawStash(ctx);
     },
 
     /* ---------------- raid world ---------------- */
@@ -221,9 +239,10 @@
       return st === 'idle' ? P.amber : (st === 'incoming' ? P.gold : P.green);
     },
 
-    drawPadGround(ctx, t, el) {
-      const x0 = D.PAD_TILE.x0 * T, y0 = D.PAD_TILE.y0 * T;
-      const w = (D.PAD_TILE.x1 - D.PAD_TILE.x0 + 1) * T, h = (D.PAD_TILE.y1 - D.PAD_TILE.y0 + 1) * T;
+    drawPadGround(ctx, t, el, map) {
+      const pt = (map || this.currentMap || D.MAPS[0]).padTile;
+      const x0 = pt.x0 * T, y0 = pt.y0 * T;
+      const w = (pt.x1 - pt.x0 + 1) * T, h = (pt.y1 - pt.y0 + 1) * T;
       const cx = x0 + w / 2, cy = y0 + h / 2;
       if (el.state === 'idle') {
         const sy = y0 + 7 + ((t * 11) % (h - 14));
@@ -249,9 +268,10 @@
       }
     },
 
-    drawPadBeams(ctx, t, el) {
-      const x0 = D.PAD_TILE.x0 * T, y0 = D.PAD_TILE.y0 * T;
-      const w = (D.PAD_TILE.x1 - D.PAD_TILE.x0 + 1) * T, h = (D.PAD_TILE.y1 - D.PAD_TILE.y0 + 1) * T;
+    drawPadBeams(ctx, t, el, map) {
+      const pt = (map || this.currentMap || D.MAPS[0]).padTile;
+      const x0 = pt.x0 * T, y0 = pt.y0 * T;
+      const w = (pt.x1 - pt.x0 + 1) * T, h = (pt.y1 - pt.y0 + 1) * T;
       const st = el.state;
       const corners = [[x0 + 8, y0 + 8], [x0 + w - 10, y0 + 8], [x0 + 8, y0 + h - 10], [x0 + w - 10, y0 + h - 10]];
       for (let i = 0; i < corners.length; i++) {
@@ -299,6 +319,7 @@
       ctx.translate(-cx, -cy);
 
       if (world.cache) ctx.drawImage(world.cache, 0, 0);
+      this.drawScorches(ctx, r);
 
       // Water ripples.
       for (const wt of world.waterTiles) {
@@ -312,7 +333,8 @@
         if (sd % 3 === 0) rect(ctx, px + 7, py + 5, 3, 1, 'rgba(150,230,225,' + (a * 0.7).toFixed(3) + ')');
       }
 
-      this.drawPadGround(ctx, t, r.elevator);
+      this.drawPadGround(ctx, t, r.elevator, r.map);
+      this.drawCastShadows(ctx, r, cx, cy);
 
       // Dash afterimages.
       for (const q of r.particles) {
@@ -355,7 +377,6 @@
             ctx.restore();
           } else {
             this.drawEnemySprite(ctx, o, t);
-            this.drawEnemyMarks(ctx, o, t);
           }
         } else {
           if (r.dead) ctx.globalAlpha = clamp(1 - r.deathTimer * 0.45, 0.25, 0.75);
@@ -386,7 +407,12 @@
       }
       ctx.globalAlpha = 1;
 
-      this.drawPadBeams(ctx, t, r.elevator);
+      this.drawRings(ctx, r);
+      this.drawPadBeams(ctx, t, r.elevator, r.map);
+      this.drawLighting(ctx, r, cx, cy);
+
+      // Health bars and alert marks stay at full brightness.
+      for (const e of r.enemies) if (e.spawnT <= 0) this.drawEnemyMarks(ctx, e, t);
 
       // Floating text.
       for (const f of r.floaters) {

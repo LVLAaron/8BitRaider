@@ -454,6 +454,39 @@
     }
   }
 
+  /* ---------------- Backpack item icons ---------------- */
+
+  // 10x10 maps: # item colour, + highlight, - shade, o dark detail
+  const ITEM_ICONS = {
+    'SCRAP METAL': ['..........', '...++##...', '..+####...', '.+##o###..', '.####-##+.', '..##--###.', '.+#####o#.', '.###-###-.', '..--.---..', '..........'],
+    'WIRE BUNDLE': ['..++++....', '.+####+...', '+#-..-#+..', '##....##..', '##.++.##..', '-#+##+#-..', '.-####-#..', '...--..##.', '........##', '.........+'],
+    'RIG GEL': ['...oooo...', '...++++...', '....##....', '..++####..', '.+#####-..', '.+++###--.', '.######--.', '.######--.', '..#####-..', '...----...'],
+    'CIRCUIT BOARD': ['.o.o.o.o..', '++++++++++', '+###oo###-', '+#+#oo#+#-', '+###oo###-', '+#+++####-', '+###+#oo#-', '+#o#++oo#-', '----------', '.o.o.o.o..'],
+    'SERVO MOTOR': ['...+..+...', '.+######-.', '..##oo##..', '+##o++o##-', '.#o+##+o#.', '.#o+##+o#.', '+##o++o##-', '..##oo##..', '.+######-.', '...-..-...'],
+    'ARC ALLOY': ['..........', '....++++++', '...+#####-', '..+#####--', '.++++++---', '.######--.', '.######-..', '.------...', '..........', '..........'],
+    'MACHINE CORE': ['...oooo...', '..o####o..', '.o#++###o.', 'o#++####-o', 'o#+##o##-o', 'o####oo#-o', 'o######--o', '.o#####-o.', '..o---oo..', '...oooo...'],
+    'FOUNDRY KEY': ['..++++....', '.+#..#+...', '.##..##...', '.-####-...', '...##.....', '...##.....', '...####...', '...##-....', '...####...', '...---....'],
+    'WEAPON PARTS': ['..........', '++++++++..', '#########+', '#oo####---', '######....', '-##o#.....', '.##.#.....', '.###......', '.---......', '..........'],
+    'ARC PLATING': ['+++++++++.', '+#######-.', '+#o###o#-.', '+#######-.', '+###+###-.', '.+##+##-..', '.+#o##o-..', '..+###-...', '...+#-....', '....-.....'],
+  };
+  const FALLBACK_ICON = ['..........', '...++++...', '..+####-..', '.+######-.', '.+######-.', '.+######-.', '.+######-.', '..+####-..', '...----...', '..........'];
+
+  /** Draw a 20x20 item icon with a dark outline; unknown items get a generic chip. */
+  function drawItemIcon(ctx, x, y, name, color) {
+    const map = ITEM_ICONS[name] || FALLBACK_ICON;
+    const each = (fn) => {
+      for (let r = 0; r < map.length; r++) {
+        for (let c = 0; c < map[r].length; c++) if (map[r][c] !== '.') fn(x + c * 2, y + r * 2, map[r][c]);
+      }
+    };
+    each((px, py) => R(ctx, px - 1, py - 1, 4, 4, '#05070d'));
+    each((px, py, k) => {
+      R(ctx, px, py, 2, 2, k === 'o' ? '#1b2230' : color);
+      if (k === '+') R(ctx, px, py, 2, 2, 'rgba(255,255,255,0.45)');
+      else if (k === '-') R(ctx, px, py, 2, 2, 'rgba(5,7,13,0.4)');
+    });
+  }
+
   /* ---------------- UI primitives ---------------- */
 
   function panel(ctx, x, y, w, h, opts) {
@@ -546,19 +579,17 @@
 
   function drawLogo(ctx, cx, top, t) {
     // 8-BIT badge
-    const bx = cx - 35, by = top;
-    R(ctx, bx, by, 70, 15, 'rgba(6,9,18,0.82)');
-    R(ctx, bx, by, 70, 1, P.edge);
-    R(ctx, bx, by + 14, 70, 1, P.edge);
-    R(ctx, bx, by, 1, 15, P.edge);
-    R(ctx, bx + 69, by, 1, 15, P.edge);
-    F.draw(ctx, '8-BIT', cx, by + 4, {
-      scale: 2, align: 'center', color: P.teal, outline: '#072024', outlineColor: '#05070d', spacing: 2,
-    });
-    R(ctx, bx - 22, by + 7, 14, 1, P.amber);
-    R(ctx, bx - 26, by + 7, 3, 1, P.amber);
-    R(ctx, bx + 78, by + 7, 14, 1, P.amber);
-    R(ctx, bx + 93, by + 7, 3, 1, P.amber);
+    const bw = 76, bh = 18, bx = cx - bw / 2, by = top - 5;
+    R(ctx, bx, by, bw, bh, 'rgba(6,9,18,0.82)');
+    R(ctx, bx, by, bw, 1, P.edge);
+    R(ctx, bx, by + bh - 1, bw, 1, P.edge);
+    R(ctx, bx, by, 1, bh, P.edge);
+    R(ctx, bx + bw - 1, by, 1, bh, P.edge);
+    F.draw(ctx, '8-BIT', cx, by + 2, { scale: 2, align: 'center', color: P.teal, spacing: 2 });
+    R(ctx, bx - 22, by + 8, 14, 1, P.amber);
+    R(ctx, bx - 26, by + 8, 3, 1, P.amber);
+    R(ctx, bx + bw + 8, by + 8, 14, 1, P.amber);
+    R(ctx, bx + bw + 23, by + 8, 3, 1, P.amber);
 
     // RAIDER big title
     const ty = top + 20;
@@ -767,7 +798,7 @@
 
   window.Art = {
     shadow, drawPlayer, drawScrapper, drawWaspBody, drawSentinel, drawPlayerBullet, drawEnemyBullet,
-    drawCrate, drawWeaponIcon, drawWeaponPickup, drawPickup, panel, button, keycap, drawMedgel,
+    drawCrate, drawWeaponIcon, drawWeaponPickup, drawPickup, drawItemIcon, panel, button, keycap, drawMedgel,
     drawZoneToast, drawLogo, drawTitleBackdrop, drawCrosshair, drawMenuCursor, drawBar,
   };
 })();
