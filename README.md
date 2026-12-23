@@ -89,6 +89,12 @@ sell them for salvage, one stack at a time or all at once.
 Choose what to start with on the **Loadout** screen: any two weapons you own, one per
 slot. The Rustler SMG is free and can't be lost. Extra copies of other guns are spares.
 
+Every gun you own can also be leveled up on the **Loadout** screen (`U`, or click the
+mastery strip). Five tiers per gun, bought with salvage; each tier adds damage, magazine
+size and reload speed for that gun only, and the stats on the screen already include the
+tier you own. Mastery belongs to the gun, not the copy, so it applies to one you pick up
+mid-raid too.
+
 Spend salvage in the **Workshop** on permanent upgrades to Armor Plating,
 Weapon Tuning and Scavenger Rig, each with three levels.
 
