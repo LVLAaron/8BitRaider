@@ -187,7 +187,7 @@
     }
 
     const m = this.overlayMsg;
-    F.draw(ctx, m ? m.text : 'MENU, RAID AND ELEVATOR TRACKS ALL FOLLOW THE THEME', 160, 152, {
+    F.draw(ctx, m ? m.text : 'MENU, RAID AND ELEVATOR ALL FOLLOW THE THEME', 160, 152, {
       align: 'center', color: m ? m.color : P.dim, shadow: 1,
     });
     F.draw(ctx, '[W/S] OR CLICK TO SWITCH · [ESC] BACK', 160, 161, { align: 'center', color: P.faint });
@@ -228,32 +228,35 @@
       const open = !!this.overlay;
       const map = this.getMap();
       // Operation-area selector strip.
-      A.panel(ctx, 62, 76, 196, 22, { alpha: 0.95, rivets: false });
+      A.panel(ctx, 62, 77, 196, 24, { alpha: 0.95, rivets: false });
       if (!open) {
-        this.addButton('mapPrev', 66, 80, 16, 14, () => this.cycleMap(-1));
-        this.addButton('mapNext', 238, 80, 16, 14, () => this.cycleMap(1));
+        this.addButton('mapPrev', 66, 82, 16, 15, () => this.cycleMap(-1));
+        this.addButton('mapNext', 238, 82, 16, 15, () => this.cycleMap(1));
       }
       const prevHover = !open && this.hoverId === 'mapPrev';
       const nextHover = !open && this.hoverId === 'mapNext';
-      A.button(ctx, 66, 80, 16, 14, '<', prevHover ? 'hover' : 'normal', { accent: P.teal });
-      A.button(ctx, 238, 80, 16, 14, '>', nextHover ? 'hover' : 'normal', { accent: P.teal });
-      F.draw(ctx, map.name, 160, 79, { align: 'center', color: P.gold, shadow: 1 });
-      F.draw(ctx, map.sub, 160, 88, { align: 'center', color: P.dim });
+      A.button(ctx, 66, 82, 16, 15, '<', prevHover ? 'hover' : 'normal', { accent: P.teal });
+      A.button(ctx, 238, 82, 16, 15, '>', nextHover ? 'hover' : 'normal', { accent: P.teal });
+      F.draw(ctx, map.name, 160, 81, { align: 'center', color: P.gold, shadow: 1 });
+      F.draw(ctx, map.sub, 160, 90, { align: 'center', color: P.dim });
 
       const labels = ['DEPLOY', 'STASH', 'WORKSHOP', 'MUSIC', 'HOW TO PLAY'];
       const accents = [P.amber, P.gold, P.teal, P.purple, P.edgeHi];
-      A.panel(ctx, 62, 98, 196, 60, { alpha: 0.95, rivets: false });
+      // DEPLOY spans the top row; the rest sit in a two-column grid below it.
+      A.panel(ctx, 62, 102, 196, 56, { alpha: 0.95, rivets: false });
       for (let i = 0; i < labels.length; i++) {
-        const y = 100 + i * 11;
+        const x = i === 0 || i % 2 === 1 ? 68 : 162;
+        const y = i === 0 ? 105 : 123 + Math.floor((i - 1) / 2) * 17;
+        const w = i === 0 ? 184 : 90, h = i === 0 ? 16 : 15;
         let st = this.menuIndex === i ? 'selected' : 'normal';
         if (!open) {
           const id = 'menu' + i;
-          this.addButton(id, 94, y, 132, 12, () => { this.menuIndex = i; this.activateMenu(i); });
+          this.addButton(id, x, y, w, h, () => { this.menuIndex = i; this.activateMenu(i); });
           if (this.hoverId === id) st = 'hover';
         } else if (i === this.menuIndex) {
           st = 'selected';
         }
-        A.button(ctx, 94, y, 132, 12, labels[i], st, { accent: accents[i] });
+        A.button(ctx, x, y, w, h, labels[i], st, { accent: accents[i] });
       }
 
       rect(ctx, 0, 159, VW, 21, 'rgba(5,7,15,0.9)');
