@@ -7,11 +7,13 @@
   const T = D.TILE;
   const VW = D.VIEW_W, VH = D.VIEW_H;
   const SAVE_KEY = 'eight-bit-raider-save-v1';
+  const MENU_COUNT = 5;
   const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
 
   function defaultSave() {
     return {
       salvage: 0, bestHaul: 0, raids: 0, extracts: 0, kills: 0, muted: false, mapId: 'wasteland',
+      musicTheme: 'default',
       upgrades: { plating: 0, tuning: 0, scavenger: 0 },
       stash: {}, // item name -> { color, count, total }
     };
@@ -27,7 +29,7 @@
       this.mapIndex = savedMap >= 0 ? savedMap : 0;
       this.currentMap = D.MAPS[this.mapIndex];
       this.world = new window.World(this.currentMap);
-      this.audio = new window.Sound.AudioSys(this.save.muted);
+      this.audio = new window.Sound.AudioSys(this.save.muted, this.save.musicTheme);
 
       this.state = 'menu';
       this.overlay = null;
@@ -65,6 +67,7 @@
             if (Number.isFinite(o[k])) s[k] = Math.max(0, Math.floor(o[k]));
           }
           s.muted = !!o.muted;
+          if (o.musicTheme && window.Sound && window.Sound.THEMES[o.musicTheme]) s.musicTheme = o.musicTheme;
           if (typeof o.mapId === 'string' && D.MAPS.some((m) => m.id === o.mapId)) s.mapId = o.mapId;
           if (o.stash && typeof o.stash === 'object') {
             for (const name of Object.keys(o.stash)) {
@@ -200,6 +203,23 @@
       return D.MAPS[this.mapIndex] || D.MAPS[0];
     }
 
+    setMusicTheme(id) {
+      const Theme = window.Sound.THEMES[id];
+      if (!Theme || this.save.musicTheme === id) return;
+      this.save.musicTheme = id;
+      this.writeSave();
+      this.audio.setTheme(id);
+      this.audio.sfx('ui_select');
+      this.overlayMsg = { text: 'THEME: ' + Theme.name, color: P.gold, t: 1.8 };
+    }
+
+    stepMusicTheme(dir) {
+      const order = window.Sound.THEME_ORDER;
+      const n = order.length;
+      const cur = order.indexOf(this.save.musicTheme);
+      this.setMusicTheme(order[((cur < 0 ? 0 : cur) + dir + n) % n]);
+    }
+
     cycleMap(dir) {
       const n = D.MAPS.length;
       this.mapIndex = ((this.mapIndex + dir) % n + n) % n;
@@ -210,6 +230,12 @@
     }
 
     menuKey(code) {
+      if (this.overlay === 'music') {
+        if (code === 'Escape' || code === 'KeyT') this.closeOverlay();
+        else if (code === 'ArrowUp' || code === 'KeyW') this.stepMusicTheme(-1);
+        else if (code === 'ArrowDown' || code === 'KeyS') this.stepMusicTheme(1);
+        return;
+      }
       if (this.overlay === 'workshop') {
         if (code === 'Escape' || code === 'KeyU') this.closeOverlay();
         else if (code === 'Digit1' || code === 'Numpad1') this.buyUpgrade(0);
@@ -223,10 +249,10 @@
         return;
       }
       if (code === 'ArrowUp' || code === 'KeyW') {
-        this.menuIndex = (this.menuIndex + 3) % 4;
+        this.menuIndex = (this.menuIndex + MENU_COUNT - 1) % MENU_COUNT;
         this.audio.sfx('ui_move');
       } else if (code === 'ArrowDown' || code === 'KeyS') {
-        this.menuIndex = (this.menuIndex + 1) % 4;
+        this.menuIndex = (this.menuIndex + 1) % MENU_COUNT;
         this.audio.sfx('ui_move');
       } else if (code === 'ArrowLeft' || code === 'KeyA') {
         this.cycleMap(-1);
@@ -237,7 +263,8 @@
       } else if (code === 'Digit1') this.activateMenu(0);
       else if (code === 'KeyI' || code === 'Tab' || code === 'Digit2') this.activateMenu(1);
       else if (code === 'KeyU' || code === 'Digit3') this.activateMenu(2);
-      else if (code === 'KeyH' || code === 'Digit4') this.activateMenu(3);
+      else if (code === 'KeyT' || code === 'Digit4') this.activateMenu(3);
+      else if (code === 'KeyH' || code === 'Digit5') this.activateMenu(4);
     }
 
     activateMenu(i) {
@@ -245,6 +272,7 @@
       if (i === 0) { this.audio.sfx('ui_select'); this.startRaid(); }
       else if (i === 1) { this.audio.sfx('ui_select'); this.openStash(); }
       else if (i === 2) { this.audio.sfx('ui_select'); this.overlay = 'workshop'; this.overlayMsg = null; }
+      else if (i === 3) { this.audio.sfx('ui_select'); this.overlay = 'music'; this.overlayMsg = null; }
       else { this.audio.sfx('ui_select'); this.overlay = 'help'; }
     }
 

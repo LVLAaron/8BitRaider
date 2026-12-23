@@ -35,6 +35,34 @@ arrow keys, or the `<` `>` buttons above the menu; the last choice is remembered
   (Pump Station, Toxic Basin, Cargo Terminal, Container Yard, Sluice Channel,
   South Quay).
 
+## Music themes
+
+The hub's **MUSIC** entry (or `T`) opens the theme picker. A theme is a full score -
+its own menu, raid and elevator tracks - so switching swaps everything at once and
+plays the new menu track straight away as a preview. The choice is saved as
+`musicTheme` in the same `localStorage` save; an unknown value falls back to `default`.
+
+- **ARC STANDARD** - the original three tracks (92 / 136 / 158 BPM).
+- **NEON DISTRICT** - bright synthwave: saw bass, triangle arpeggios (104 / 144 / 168 BPM).
+- **DUST & STATIC** - sparser and slower, lead with breathing room (84 / 124 / 152 BPM).
+
+To add a theme, copy a block in `THEMES` inside `js/audio.js` and give it three tracks
+(`menu`, `raid`, `elevator`). Each track is four 16-step bars (`length: 64`) with:
+
+- `bpm` - `stepDur` is derived from it (`60 / bpm / 4`), don't store it
+- `roots` - four bass roots as MIDI notes, one per bar
+- `bass` - `[step, semitoneOffset, lengthInSteps]`, steps 0-15
+- `lead` - four bars of `[step, midiNote, lengthInSteps]`
+- `drums` - `{ kick: [...], snare: [...], hat: [...] }` step lists
+
+Optional `voice: { bass, lead, leadVol, bassVol }` overrides the per-session waveform
+and lead volume (defaults: triangle on menu, square elsewhere). Malformed tracks are
+reported in the console at load and by `Sound.validateThemes()`, which runs from Node:
+
+```
+node -e "global.window={};require('./js/audio.js');console.log(window.Sound.validateThemes())"
+```
+
 ## The raid loop
 
 1. **Pick a map and Deploy** from the hub. You start with a Rustler SMG (24 in the
@@ -80,10 +108,11 @@ Weapon Tuning and Scavenger Rig, each with three levels.
 | `A` / `D` or `←` / `→` (hub) | Switch map |
 | `H` | How to play, from the hub |
 | `U` | Workshop, from the hub |
+| `T` | Music theme, from the hub (`W` / `S` or click a row to switch) |
 | `I` / `Tab` (hub) | Stash (`E` sells the selected stack, `X` sells everything) |
 
 The hub also works with the mouse: hover and click the map arrows, menu buttons,
-workshop upgrades, pause options and results buttons.
+workshop upgrades, music themes, pause options and results buttons.
 
 ## Reading the HUD
 
@@ -102,7 +131,7 @@ workshop upgrades, pause options and results buttons.
 index.html      page shell + script load order
 style.css       cabinet, scaling and scanline frame
 js/font.js      binned bitmap font (ASCII + a few symbols)
-js/audio.js     Web Audio synth: sound effects and three chiptune tracks
+js/audio.js     Web Audio synth: sound effects and a themed chiptune score
 js/data.js      palette, weapons, upgrades, loot tables, maps, spawns, zones
 js/world.js     tile map, collision, line of sight, flow field, cached terrain art
 js/art.js       sprite and UI drawing primitives

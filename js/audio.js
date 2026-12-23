@@ -43,11 +43,137 @@
     },
   };
 
+  /* Themes: each one supplies a menu, raid and elevator track. Every track is
+     four 16-step bars (length 64); stepDur is derived from bpm when it loads. */
+  const THEMES = {
+    default: {
+      name: 'ARC STANDARD', blurb: 'THE ORIGINAL THREE',
+      tracks: TRACKS,
+    },
+    neon: {
+      name: 'NEON DISTRICT', blurb: 'SAW BASS AND OPEN SKIES',
+      voice: { bass: 'sawtooth', lead: 'triangle' },
+      tracks: {
+        menu: {
+          bpm: 104, length: 64,
+          roots: [40, 36, 43, 38],
+          bass: [[0, 0, 0.46], [4, 0, 0.46], [7, 12, 0.23], [8, 0, 0.46], [12, 7, 0.46], [14, 12, 0.23]],
+          lead: [
+            [[0, 64], [4, 67], [8, 71], [10, 69], [12, 67], [14, 64]],
+            [[0, 67], [3, 72], [6, 76], [8, 74], [12, 72], [14, 69]],
+            [[0, 71], [4, 74], [8, 79], [10, 78], [12, 76], [14, 74]],
+            [[0, 74], [2, 78], [4, 81], [8, 79], [10, 76], [12, 74], [14, 71]],
+          ],
+          drums: { kick: [0, 8], snare: [4, 12], hat: [2, 6, 10, 14] },
+        },
+        raid: {
+          bpm: 144, length: 64,
+          roots: [40, 36, 43, 38],
+          bass: [[0, 0, 0.19], [3, 0, 0.19], [4, 12, 0.19], [6, 0, 0.19], [8, 7, 0.19], [10, 12, 0.19], [11, 0, 0.19], [14, 12, 0.19]],
+          lead: [
+            [[0, 76, 1], [2, 79, 1], [4, 83, 1], [6, 79, 1], [8, 76, 1], [10, 79, 1], [12, 83, 2], [14, 86, 2]],
+            [[0, 72, 1], [2, 76, 1], [4, 79, 1], [6, 76, 1], [8, 72, 1], [10, 76, 1], [12, 79, 2], [14, 83, 2]],
+            [[0, 74, 1], [2, 79, 1], [4, 83, 1], [6, 79, 1], [8, 74, 1], [10, 79, 1], [12, 83, 2], [14, 79, 2]],
+            [[0, 74, 1], [2, 78, 1], [4, 81, 1], [6, 78, 1], [8, 74, 1], [10, 78, 1], [12, 81, 2], [14, 86, 2]],
+          ],
+          drums: { kick: [0, 4, 8, 12], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14] },
+        },
+        elevator: {
+          bpm: 168, length: 64,
+          roots: [40, 36, 43, 38],
+          bass: [[0, 0, 0.23], [2, 12, 0.23], [4, 0, 0.23], [6, 7, 0.23], [8, 0, 0.23], [10, 12, 0.23], [12, 0, 0.23], [14, 7, 0.23]],
+          lead: [
+            [[0, 76, 1], [1, 79, 1], [2, 83, 1], [3, 79, 1], [4, 76, 1], [5, 79, 1], [6, 83, 1], [7, 86, 1], [8, 88, 2], [10, 83, 2], [12, 79, 1], [13, 83, 1], [14, 86, 2]],
+            [[0, 72, 1], [1, 76, 1], [2, 79, 1], [3, 76, 1], [4, 72, 1], [5, 76, 1], [6, 79, 1], [7, 84, 1], [8, 83, 2], [10, 79, 2], [12, 76, 1], [13, 79, 1], [14, 83, 2]],
+            [[0, 74, 1], [1, 79, 1], [2, 83, 1], [3, 79, 1], [4, 74, 1], [5, 79, 1], [6, 83, 1], [7, 86, 1], [8, 88, 2], [10, 83, 2], [12, 79, 1], [13, 83, 1], [14, 86, 2]],
+            [[0, 74, 1], [1, 78, 1], [2, 81, 1], [3, 78, 1], [4, 74, 1], [5, 78, 1], [6, 81, 1], [7, 86, 1], [8, 88, 2], [10, 84, 2], [12, 81, 2], [14, 78, 2]],
+          ],
+          drums: { kick: [0, 4, 6, 8, 12, 14], snare: [4, 12], hat: [1, 3, 5, 7, 9, 11, 13, 15] },
+        },
+      },
+    },
+    dust: {
+      name: 'DUST & STATIC', blurb: 'SPARSE, SLOW, A LITTLE WORN',
+      voice: { bass: 'triangle', lead: 'square', leadVol: 0.075 },
+      tracks: {
+        menu: {
+          bpm: 84, length: 64,
+          roots: [45, 45, 41, 43],
+          bass: [[0, 0, 0.46], [8, 0, 0.46], [11, 7, 0.23]],
+          lead: [
+            [[0, 69, 3], [6, 72, 2], [12, 71, 3]],
+            [[0, 69, 2], [4, 74, 3], [10, 76, 2], [13, 72, 2]],
+            [[0, 72, 3], [6, 77, 2], [12, 76, 3]],
+            [[0, 74, 2], [4, 71, 2], [8, 67, 3], [12, 74, 2]],
+          ],
+          drums: { kick: [0, 10], snare: [8], hat: [4, 12] },
+        },
+        raid: {
+          bpm: 124, length: 64,
+          roots: [45, 41, 43, 40],
+          bass: [[0, 0, 0.3], [4, 0, 0.19], [8, 0, 0.3], [12, 7, 0.19]],
+          lead: [
+            [[0, 69, 2], [4, 72, 2], [8, 76, 4], [12, 74, 2]],
+            [[0, 72, 2], [4, 77, 2], [8, 81, 4], [12, 79, 2]],
+            [[0, 71, 2], [4, 74, 2], [8, 79, 4], [12, 76, 2]],
+            [[0, 67, 2], [4, 71, 2], [8, 76, 4], [12, 74, 2]],
+          ],
+          drums: { kick: [0, 8], snare: [4, 12], hat: [2, 6, 10, 14] },
+        },
+        elevator: {
+          bpm: 152, length: 64,
+          roots: [45, 43, 41, 40],
+          bass: [[0, 0, 0.19], [2, 0, 0.19], [4, 12, 0.19], [6, 0, 0.19], [8, 0, 0.19], [10, 12, 0.19], [12, 7, 0.19], [14, 12, 0.19]],
+          lead: [
+            [[0, 69, 1], [2, 72, 1], [4, 74, 1], [6, 72, 1], [8, 76, 2], [10, 74, 1], [12, 72, 1], [14, 69, 1]],
+            [[0, 67, 1], [2, 71, 1], [4, 74, 1], [6, 71, 1], [8, 76, 2], [10, 74, 1], [12, 71, 1], [14, 67, 1]],
+            [[0, 69, 1], [2, 72, 1], [4, 77, 1], [6, 72, 1], [8, 81, 2], [10, 79, 1], [12, 77, 1], [14, 72, 1]],
+            [[0, 67, 1], [2, 71, 1], [4, 74, 1], [6, 76, 1], [8, 79, 2], [10, 76, 1], [12, 74, 1], [14, 71, 1]],
+          ],
+          drums: { kick: [0, 4, 8, 12], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14] },
+        },
+      },
+    },
+  };
+  const THEME_ORDER = Object.keys(THEMES);
+  const SESSIONS = ['menu', 'raid', 'elevator'];
+
+  function validateThemes() {
+    const problems = [];
+    for (const id of THEME_ORDER) {
+      const th = THEMES[id];
+      for (const sess of SESSIONS) {
+        const tr = th.tracks && th.tracks[sess];
+        const tag = id + '.' + sess;
+        if (!tr) { problems.push(tag + ': missing track'); continue; }
+        if (!(tr.bpm >= 40 && tr.bpm <= 220)) problems.push(tag + ': bpm out of range');
+        if ((tr.length % 64) !== 0) problems.push(tag + ': length must be a multiple of 64');
+        if (!Array.isArray(tr.roots) || tr.roots.length < 4) problems.push(tag + ': needs 4 roots');
+        if (!Array.isArray(tr.lead) || tr.lead.length !== 4) problems.push(tag + ': lead must be 4 bars');
+        else tr.lead.forEach((bar, i) => {
+          for (const n of bar) {
+            if (!(n[0] >= 0 && n[0] <= 15)) problems.push(tag + ': lead bar ' + i + ' step ' + n[0]);
+          }
+        });
+        for (const b of tr.bass || []) {
+          if (!(b[0] >= 0 && b[0] <= 15)) problems.push(tag + ': bass step ' + b[0]);
+        }
+        for (const k of ['kick', 'snare', 'hat']) {
+          for (const s of (tr.drums && tr.drums[k]) || []) {
+            if (!(s >= 0 && s <= 15)) problems.push(tag + ': ' + k + ' step ' + s);
+          }
+        }
+      }
+    }
+    return problems;
+  }
+
   class AudioSys {
-    constructor(muted) {
+    constructor(muted, themeId) {
       this.ctx = null;
       this.muted = !!muted;
-      this.musicName = null;
+      this.theme = THEMES[themeId] ? themeId : 'default';
+      this.session = null;
       this.track = null;
       this.timer = null;
       this.step = 0;
@@ -82,11 +208,7 @@
         const d = this.noiseBuf.getChannelData(0);
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
 
-        if (this.musicName) {
-          const name = this.musicName;
-          this.musicName = null;
-          this.setMusic(name);
-        }
+        if (this.session && !this.track) this._startTrack();
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     }
@@ -298,21 +420,44 @@
       }
     }
 
-    setMusic(name) {
-      if (this.musicName === name) return;
-      this.stopMusic();
-      this.musicName = name;
-      if (!name || !this.ctx) return;
-      this.track = TRACKS[name];
-      this.step = 0;
-      this.nextTime = this.ctx.currentTime + 0.08;
-      this.timer = setInterval(() => this._tick(), 45);
+    setMusic(session) {
+      if (this.session === session) return;
+      this._stopTrack();
+      this.session = session;
+      if (session && this.ctx) this._startTrack();
+    }
+
+    setTheme(id) {
+      if (!THEMES[id] || this.theme === id) return;
+      this.theme = id;
+      if (this.session && this.ctx) {
+        this._stopTrack();
+        this._startTrack();
+      }
     }
 
     stopMusic() {
+      this._stopTrack();
+      this.session = null;
+    }
+
+    _stopTrack() {
       if (this.timer) clearInterval(this.timer);
       this.timer = null;
       this.track = null;
+    }
+
+    _startTrack() {
+      const th = THEMES[this.theme] || THEMES.default;
+      const base = (th.tracks && th.tracks[this.session]) || THEMES.default.tracks[this.session];
+      if (!base) return;
+      this.track = Object.assign({}, base, {
+        stepDur: 60 / base.bpm / 4,
+        voice: Object.assign({}, th.voice || {}, base.voice || {}),
+      });
+      this.step = 0;
+      this.nextTime = this.ctx.currentTime + 0.08;
+      this.timer = setInterval(() => this._tick(), 45);
     }
 
     setIntensity(n) {
@@ -332,22 +477,25 @@
 
     _playStep(step, t) {
       const tr = this.track;
-      const name = this.musicName;
+      const name = this.session;
       const sd = tr.stepDur;
       const bar = Math.floor(step / 16) % 4;
       const local = step % 16;
       const dest = this.musicBus;
       const root = tr.roots[bar];
       const inten = this.intensity;
+      const v = tr.voice || {};
+      const bassWave = v.bass || (name === 'menu' ? 'triangle' : 'square');
+      const bassVol = v.bassVol != null ? v.bassVol : (name === 'menu' ? 0.2 : 0.105);
+      const leadWave = v.lead || (name === 'menu' ? 'triangle' : 'square');
+      const leadVol = v.leadVol != null ? v.leadVol : (name === 'menu' ? 0.105 : (name === 'elevator' ? 0.07 : 0.06));
 
       // Bass line
       for (const [s, off, len] of tr.bass) {
         if (s !== local) continue;
         if (name === 'elevator' && inten < 1 && s % 2 === 1) continue;
         const dur = len * sd;
-        this.tone(midi(root + off), dur, {
-          at: t, type: name === 'menu' ? 'triangle' : 'square', vol: name === 'menu' ? 0.2 : 0.105, dest,
-        });
+        this.tone(midi(root + off), dur, { at: t, type: bassWave, vol: bassVol, dest });
         if (name !== 'menu') {
           this.tone(midi(root + off - 12), dur, { at: t, type: 'triangle', vol: 0.1, dest });
         }
@@ -359,10 +507,7 @@
         for (const [s, note, len] of tr.lead[bar]) {
           if (s !== local) continue;
           const dur = (len || 2) * sd * 0.82;
-          this.tone(midi(note), Math.max(0.06, dur), {
-            at: t, type: name === 'menu' ? 'triangle' : 'square',
-            vol: name === 'menu' ? 0.105 : (name === 'elevator' ? 0.07 : 0.06), dest,
-          });
+          this.tone(midi(note), Math.max(0.06, dur), { at: t, type: leadWave, vol: leadVol, dest });
           if (name === 'elevator') {
             this.tone(midi(note + 12), Math.max(0.04, dur * 0.45), { at: t, type: 'square', vol: 0.03, dest });
           }
@@ -400,5 +545,8 @@
     }
   }
 
-  window.Sound = { AudioSys, TRACKS };
+  const problems = validateThemes();
+  if (problems.length && typeof console !== 'undefined') console.warn('AudioSys: theme problems', problems);
+
+  window.Sound = { AudioSys, TRACKS, THEMES, THEME_ORDER, validateThemes };
 })();
