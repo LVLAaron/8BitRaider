@@ -732,7 +732,7 @@
     ];
     const sky = ctx.createLinearGradient(0, 0, 0, 88);
     for (const [y, h, c] of bands) sky.addColorStop((y + h / 2) / 88, c);
-    R(ctx, 0, 0, W, 88, sky);
+    R(ctx, 0, 0, W, 100, sky); // down to the ruins, so no strip is left unpainted
 
     // stars
     for (let i = 0; i < 56; i++) {
@@ -793,7 +793,7 @@
     R(ctx, 270, 84, 18, 18, mid); R(ctx, 274, 80, 9, 4, mid); R(ctx, 290, 90, 22, 12, mid);
     R(ctx, 284, 96, 3, 6, mid); R(ctx, 297, 94, 4, 7, mid);
     // foreground ground
-    R(ctx, 0, 108, W, 40, '#141222');
+    R(ctx, 0, 108, W, H - 108, '#141222');
     R(ctx, 0, 108, W, 2, '#2a2033');
     R(ctx, 0, 114, W, 1, '#1d192b');
     // ground texture specks

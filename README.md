@@ -7,6 +7,13 @@ machines, call the elevator and get out before you are scrapped yourself.
 Everything - rendering, audio, AI, saving - is plain HTML5 canvas and Web Audio.
 There is no build step, no package install and no network access required.
 
+![8-Bit Raider main menu](screenshots/menu.png)
+
+| | |
+| --- | --- |
+| ![Shooting Scrappers on the Wasteland road](screenshots/raid.png) | ![A Volt Grenade chaining lightning between machines in the ARC Foundry](screenshots/volt-grenade.png) |
+| ![A Molotov burning machines on Flooded Docks](screenshots/molotov.png) | ![Choosing guns, a throwable and a key on the Loadout screen](screenshots/loadout.png) |
+
 ## Run it
 
 Open `index.html` in any modern browser (double-click works; `file://` is fine).
