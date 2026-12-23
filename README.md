@@ -23,7 +23,7 @@ Click or press any key once to wake up the synthesised audio.
 
 ## Maps
 
-Two operation areas are available from the hub. Switch with `A` / `D`, the left/right
+Three operation areas are available from the hub. Switch with `A` / `D`, the left/right
 arrow keys, or the `<` `>` buttons above the menu; the last choice is remembered.
 
 - **The Wasteland** (`SCRAP FIELDS // BALANCED`) - the original map. Drop in at the
@@ -35,6 +35,13 @@ arrow keys, or the `<` `>` buttons above the menu; the last choice is remembered
   in the north-east Cargo Terminal. 20 crates, 31 ARC machines, six zones
   (Pump Station, Toxic Basin, Cargo Terminal, Container Yard, Sluice Channel,
   South Quay).
+- **The Substation** (`LIVE GRID // HIGH RISK`) - a third 50x34 layout in a power yard.
+  Drop in at the south-east South Gate, push north past the coolant seep and through
+  the Storage Depot or the Switchyard (transformer banks and a shed on the apron),
+  then take the Coolant Basin island cache in the north-east or the Control Block in
+  the north-west, where the freight lift sits inside the building - the pad is in
+  the north-west here, not the north-east. 20 crates, 32 ARC machines, five zones
+  (Control Block, Coolant Basin, Switchyard, Storage Depot, South Gate).
 
 ## Music themes
 
