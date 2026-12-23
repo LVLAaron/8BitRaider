@@ -100,6 +100,7 @@
       if (code === 'Escape' || code === 'KeyI' || code === 'Tab') this.closeOverlay();
       else if (code === 'KeyE' || code === 'Enter') this.sellStacks(this.getStashStacks().slice(this.invIndex, this.invIndex + 1));
       else if (code === 'KeyX') this.sellStacks(this.getStashStacks());
+      else if (code === 'KeyL') { this.audio.sfx('ui_select'); this.openLoadout(); }
       else this.moveSelection(code, this.getStashStacks().length);
     },
 
@@ -134,9 +135,10 @@
       const m = this.overlayMsg;
       if (m) F.draw(ctx, m.text, 98, 14, { color: m.color, shadow: 1 });
       const none = !stacks.length;
-      this.itemScreenButton(ctx, 'stashSell', 28, 84, 'SELL [E]', P.gold, () => this.stashKey('KeyE'), none);
-      this.itemScreenButton(ctx, 'stashSellAll', 118, 84, 'SELL ALL [X]', P.gold, () => this.stashKey('KeyX'), none);
-      this.itemScreenButton(ctx, 'stashBack', 208, 84, 'BACK [ESC]', P.green, () => this.closeOverlay());
+      this.itemScreenButton(ctx, 'stashSell', 28, 58, 'SELL [E]', P.gold, () => this.stashKey('KeyE'), none);
+      this.itemScreenButton(ctx, 'stashSellAll', 90, 84, 'SELL ALL [X]', P.gold, () => this.stashKey('KeyX'), none);
+      this.itemScreenButton(ctx, 'stashGuns', 178, 62, 'GUNS [L]', P.teal, () => this.stashKey('KeyL'));
+      this.itemScreenButton(ctx, 'stashBack', 244, 48, 'BACK', P.green, () => this.closeOverlay());
     },
 
     itemScreenButton(ctx, id, x, w, label, accent, cb, disabled) {

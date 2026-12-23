@@ -62,6 +62,7 @@
   };
 
   const WEAPON_IDS = ['smg', 'rifle', 'shotgun', 'carbine'];
+  const FREE_WEAPON = 'smg'; // always in the loadout screen, never lost
 
   // Scale spare ammo for every weapon (starting SMG, weapon cases and ammo pickup limits).
   for (const id of WEAPON_IDS) {
@@ -386,7 +387,7 @@
   const ELEVATOR_TIME = 24;
 
   window.GameData = {
-    VIEW_W, VIEW_H, TILE, PLAYER_HP_MULT, START_AMMO_MULT, PAL, WEAPONS, WEAPON_IDS, UPGRADES, ITEMS, ENEMY_DEFS,
+    VIEW_W, VIEW_H, TILE, PLAYER_HP_MULT, START_AMMO_MULT, PAL, WEAPONS, WEAPON_IDS, FREE_WEAPON, UPGRADES, ITEMS, ENEMY_DEFS,
     MAPS, ELEVATOR_TIME,
   };
 })();

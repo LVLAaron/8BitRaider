@@ -303,7 +303,7 @@
       const hov2 = this.hoverId === b2.id;
       A.button(ctx, 94, 86, 132, 17, 'RESUME [ESC]', hov1 ? 'hover' : (hov2 ? 'normal' : 'selected'), { accent: P.green });
       A.button(ctx, 94, 107, 132, 17, 'ABANDON RAID [X]', hov2 ? 'hover' : 'normal', { accent: P.red });
-      F.draw(ctx, 'FORFEITS CURRENT HAUL', 160, 130, { align: 'center', color: P.faint });
+      F.draw(ctx, r.brought.length ? 'FORFEITS HAUL AND GUNS' : 'FORFEITS CURRENT HAUL', 160, 130, { align: 'center', color: P.faint });
     },
 
     drawResults(ctx) {
@@ -319,8 +319,8 @@
         align: 'center', scale: 3, color: main, outline: true, outlineColor: '#05070d', shadow: 1, shadowColor: '#03050b',
       });
       const sub = ok
-        ? 'HAUL SENT TO YOUR STASH. SELL IT AT THE HUB.'
-        : 'KILLED BY ' + res.cause + '. YOUR HAUL WAS LOST.';
+        ? (res.guns ? 'HAUL AND GUNS SENT TO YOUR STASH.' : 'HAUL SENT TO YOUR STASH. SELL IT AT THE HUB.')
+        : 'KILLED BY ' + res.cause + (res.gunsLost ? '. HAUL AND GUNS LOST.' : '. YOUR HAUL WAS LOST.');
       F.draw(ctx, sub, 160, 33, { align: 'center', color: ok ? P.bone : P.dim, shadow: 1 });
       // Corner accents around the heading.
       rect(ctx, 40, 12, 2, 20, main);
@@ -368,6 +368,7 @@
         if (res.itemCount > 5) F.draw(ctx, '+ ' + (res.itemCount - 5) + ' MORE ITEMS', 168, 64 + 50, { color: P.faint });
       }
       F.draw(ctx, 'ITEMS ' + fmt(res.itemCount), 168, 128, { color: P.faint });
+      if (res.guns) F.draw(ctx, 'GUNS +' + res.guns, 276, 128, { align: 'right', color: P.teal });
 
       F.draw(ctx, 'SALVAGE ' + fmt(res.salvage) + ' · STASH ' + fmt(res.stash) + ' · BEST HAUL ' + fmt(res.best), 160, 144, {
         align: 'center', color: P.dim, shadow: 1,

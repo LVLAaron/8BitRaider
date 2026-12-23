@@ -65,8 +65,8 @@ node -e "global.window={};require('./js/audio.js');console.log(window.Sound.vali
 
 ## The raid loop
 
-1. **Pick a map and Deploy** from the hub. You start with a Rustler SMG (24 in the
-   mag + spare rounds), 2 med-gels and an empty second weapon slot, in the Drop Zone
+1. **Pick a map and Deploy** from the hub. You start with the weapons in your
+   loadout (a Rustler SMG until you find more) and 2 med-gels, in the Drop Zone
    on the Wasteland or the South Quay on Flooded Docks.
 2. **Scavenge** the map: 20 crates per map. Better zones mean better loot and meaner
    machines. Weapon cases hand out a Longbolt, Scrap Cannon or Arc Carbine.
@@ -77,12 +77,16 @@ node -e "global.window={};require('./js/audio.js');console.log(window.Sound.vali
    Foundry on the Wasteland, top-right Cargo Terminal on Flooded Docks). Hold out
    for the 24 second countdown while reinforcement waves drop in.
 5. **Extract**: once the elevator reads READY, stand on the pad to board.
-   Your haul moves to your stash.
-6. **If you die**, the haul from that raid is lost - only your kill count stays.
+   Your haul moves to your stash, along with the guns you are carrying.
+6. **If you die**, the haul from that raid and the guns you carried are lost - only your
+   kill count stays.
    Abandoning a raid works the same way.
 
 Extracted items stay in the **Stash** on the hub, which has no size limit, until you
 sell them for salvage, one stack at a time or all at once.
+
+Choose what to start with on the **Loadout** screen: any two weapons you own, one per
+slot. The Rustler SMG is free and can't be lost. Extra copies of other guns are spares.
 
 Spend salvage in the **Workshop** on permanent upgrades to Armor Plating,
 Weapon Tuning and Scavenger Rig, each with three levels.
@@ -109,7 +113,8 @@ Weapon Tuning and Scavenger Rig, each with three levels.
 | `H` | How to play, from the hub |
 | `U` | Workshop, from the hub |
 | `T` | Music theme, from the hub (`W` / `S` or click a row to switch) |
-| `I` / `Tab` (hub) | Stash (`E` sells the selected stack, `X` sells everything) |
+| `I` / `Tab` (hub) | Stash (`E` sells the selected stack, `X` sells everything, `L` opens the loadout) |
+| `L` | Loadout, from the hub (`W` / `S` select, `1` / `2` equip or empty a slot) |
 
 The hub also works with the mouse: hover and click the map arrows, menu buttons,
 workshop upgrades, music themes, pause options and results buttons.
@@ -142,6 +147,7 @@ js/render.js    title/help/workshop screens and the raid world renderer
 js/lighting.js  lightmap, glow, cast shadows, dust, scorch marks, shockwaves
 js/hud.js       in-raid HUD, minimap, prompts, pause and results screens
 js/inventory.js backpack and stash screens: item stacks, selection, selling
+js/loadout.js   owned weapons and the loadout screen
 js/main.js      bootstrap
 ```
 

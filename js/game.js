@@ -7,7 +7,7 @@
   const T = D.TILE;
   const VW = D.VIEW_W, VH = D.VIEW_H;
   const SAVE_KEY = 'eight-bit-raider-save-v1';
-  const MENU_COUNT = 5;
+  const MENU_COUNT = 6;
   const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
 
   function defaultSave() {
@@ -16,6 +16,8 @@
       musicTheme: 'default',
       upgrades: { plating: 0, tuning: 0, scavenger: 0 },
       stash: {}, // item name -> { color, count, total }
+      weapons: {}, // weapon id -> how many are owned (the free weapon is never stored)
+      loadout: [D.FREE_WEAPON, null],
     };
   }
 
@@ -37,6 +39,7 @@
       this.menuIndex = 0;
       this.raid = null;
       this.invIndex = 0;
+      this.gunIndex = 0;
       this.results = null;
       this.musicDelay = 0;
       this.nextId = 1;
@@ -78,6 +81,16 @@
                 count: Math.floor(it.count), total: Math.floor(it.total),
               };
             }
+          }
+          for (const id of D.WEAPON_IDS) {
+            const n = o.weapons ? Math.floor(o.weapons[id]) : 0;
+            if (id !== D.FREE_WEAPON && Number.isFinite(n) && n > 0) s.weapons[id] = n;
+          }
+          if (Array.isArray(o.loadout)) {
+            // Ownership is checked by fixLoadout() when a raid is built.
+            const lo = [0, 1].map((i) => (D.WEAPON_IDS.includes(o.loadout[i]) ? o.loadout[i] : null));
+            if (lo[0] === lo[1]) lo[1] = null;
+            if (lo[0] || lo[1]) s.loadout = lo;
           }
           if (o.upgrades) {
             for (const id of Object.keys(s.upgrades)) {
@@ -243,6 +256,7 @@
         else if (code === 'Digit3' || code === 'Numpad3') this.buyUpgrade(2);
         return;
       }
+      if (this.overlay === 'loadout') { this.loadoutKey(code); return; }
       if (this.overlay === 'stash') { this.stashKey(code); return; }
       if (this.overlay === 'help') {
         if (['Escape', 'KeyH', 'Enter', 'Space'].includes(code)) this.closeOverlay();
@@ -261,18 +275,20 @@
       } else if (code === 'Enter' || code === 'Space') {
         this.activateMenu(this.menuIndex);
       } else if (code === 'Digit1') this.activateMenu(0);
-      else if (code === 'KeyI' || code === 'Tab' || code === 'Digit2') this.activateMenu(1);
-      else if (code === 'KeyU' || code === 'Digit3') this.activateMenu(2);
-      else if (code === 'KeyT' || code === 'Digit4') this.activateMenu(3);
-      else if (code === 'KeyH' || code === 'Digit5') this.activateMenu(4);
+      else if (code === 'KeyI' || code === 'Tab' || code === 'Digit2') this.activateMenu(2);
+      else if (code === 'KeyU' || code === 'Digit3') this.activateMenu(3);
+      else if (code === 'KeyT' || code === 'Digit4') this.activateMenu(4);
+      else if (code === 'KeyH' || code === 'Digit5') this.activateMenu(5);
+      else if (code === 'KeyL' || code === 'Digit6') this.activateMenu(1);
     }
 
     activateMenu(i) {
       this.menuIndex = i;
       if (i === 0) { this.audio.sfx('ui_select'); this.startRaid(); }
-      else if (i === 1) { this.audio.sfx('ui_select'); this.openStash(); }
-      else if (i === 2) { this.audio.sfx('ui_select'); this.overlay = 'workshop'; this.overlayMsg = null; }
-      else if (i === 3) { this.audio.sfx('ui_select'); this.overlay = 'music'; this.overlayMsg = null; }
+      else if (i === 1) { this.audio.sfx('ui_select'); this.openLoadout(); }
+      else if (i === 2) { this.audio.sfx('ui_select'); this.openStash(); }
+      else if (i === 3) { this.audio.sfx('ui_select'); this.overlay = 'workshop'; this.overlayMsg = null; }
+      else if (i === 4) { this.audio.sfx('ui_select'); this.overlay = 'music'; this.overlayMsg = null; }
       else { this.audio.sfx('ui_select'); this.overlay = 'help'; }
     }
 
@@ -330,6 +346,7 @@
     abandonRaid() {
       if (this.raid) {
         this.save.kills = (this.save.kills || 0) + this.raid.kills;
+        this.settleWeapons(false);
         this.writeSave();
       }
       this.state = 'menu';
@@ -416,17 +433,18 @@
       this.save.raids = (this.save.raids || 0) + 1;
       this.writeSave();
 
-      const sm = D.WEAPONS.smg;
+      const weapons = this.buildRaidWeapons();
+      const slot = weapons[0] ? 0 : 1;
       const player = {
         x: map.spawn.x * T, y: map.spawn.y * T, angle: 0, r: 4.5, speed: 86,
         hp: maxHp, maxHp, stamina: 100, exhausted: false, sprinting: false,
-        weapons: [{ id: 'smg', mag: sm.mag, reserve: sm.reserve }, null], slot: 0,
+        weapons, slot,
         meds: 2, maxMeds: 2, dmgMult, lootMult,
         fireCooldown: 0, dryCd: 0, reloading: false, reloadTimer: 0, reloadTotal: 0, bloom: 0,
         dashCooldown: 0, dashTime: 0, dashDirX: 1, dashDirY: 0, dashTrail: 0,
         invuln: 0, hurtFlash: 0, healCooldown: 0, healFlash: 0,
         walkPhase: 0, moving: false, footTimer: 0, muzzleFlash: 0, muzzleAngle: 0,
-        weaponId: 'smg', dead: false,
+        weaponId: weapons[slot].id, dead: false,
       };
 
       const crates = map.crates.map((c, i) => ({
@@ -444,6 +462,7 @@
 
       const r = {
         map, t: 0, elapsed: 0, kills: 0, haul: 0, loot: [],
+        brought: weapons.filter((w) => w && w.id !== D.FREE_WEAPON).map((w) => w.id),
         player, enemies, crates, weaponPickups: [],
         bullets: [], eBullets: [], pickups: [], particles: [], floaters: [],
         flashes: [], rings: [], scorches: [],
@@ -479,6 +498,7 @@
         this.save.bestHaul = Math.max(this.save.bestHaul || 0, haul);
       }
       this.save.kills = (this.save.kills || 0) + r.kills;
+      const guns = this.settleWeapons(extracted);
       this.writeSave();
 
       const items = r.loot.slice().sort((a, b) => b.value - a.value);
@@ -486,7 +506,7 @@
       const map = r.map || this.getMap();
       for (const z of map.zones) if (z.id === r.zoneId) zoneName = z.name;
       this.results = {
-        extracted, haul: extracted ? haul : 0, lost: extracted ? 0 : haul,
+        extracted, guns, gunsLost: extracted ? 0 : r.brought.length, haul: extracted ? haul : 0, lost: extracted ? 0 : haul,
         newBest: extracted && haul > 0 && haul > prevBest,
         salvage: this.save.salvage, stash: this.getStashValue(), best: this.save.bestHaul, kills: r.kills, time: r.elapsed,
         items: items.slice(0, 6), itemCount: items.length, cause: r.deathCause,

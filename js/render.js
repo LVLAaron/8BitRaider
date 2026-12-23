@@ -94,7 +94,7 @@
     rect(ctx, 28, 117, 264, 1, P.edge);
     rect(ctx, 28, 118, 264, 1, '#070a12');
 
-    const brief = "LOOT CRATES AND SCRAP ARC MACHINES. CALL THE ELEVATOR FROM THE PAD MARKED ON YOUR MINIMAP. HOLD OUT, THEN STAND ON THE PAD TO EXTRACT. IF YOU DIE, YOUR HAUL IS LOST.";
+    const brief = "LOOT CRATES AND SCRAP ARC MACHINES. CALL THE ELEVATOR FROM THE PAD MARKED ON YOUR MINIMAP. HOLD OUT, THEN STAND ON THE PAD TO EXTRACT. DIE AND YOU LOSE HAUL AND GUNS.";
     const lines = F.wrap(brief, 264, 1).split('\n');
     for (let i = 0; i < lines.length; i++) {
       F.draw(ctx, lines[i], 28, 122 + i * 9, { color: i === lines.length - 1 ? P.amber : P.dim });
@@ -240,14 +240,15 @@
       F.draw(ctx, map.name, 160, 81, { align: 'center', color: P.gold, shadow: 1 });
       F.draw(ctx, map.sub, 160, 90, { align: 'center', color: P.dim });
 
-      const labels = ['DEPLOY', 'STASH', 'WORKSHOP', 'MUSIC', 'HOW TO PLAY'];
-      const accents = [P.amber, P.gold, P.teal, P.purple, P.edgeHi];
-      // DEPLOY spans the top row; the rest sit in a two-column grid below it.
+      const labels = ['DEPLOY', 'LOADOUT', 'STASH', 'WORKSHOP', 'MUSIC', 'HOW TO PLAY'];
+      const accents = [P.amber, P.green, P.gold, P.teal, P.purple, P.edgeHi];
+      // DEPLOY and LOADOUT share the top row; the rest sit in a two-column grid below.
       A.panel(ctx, 62, 102, 196, 56, { alpha: 0.95, rivets: false });
       for (let i = 0; i < labels.length; i++) {
-        const x = i === 0 || i % 2 === 1 ? 68 : 162;
-        const y = i === 0 ? 105 : 123 + Math.floor((i - 1) / 2) * 17;
-        const w = i === 0 ? 184 : 90, h = i === 0 ? 16 : 15;
+        const top = i < 2;
+        const x = top ? [68, 188][i] : [68, 162][i % 2];
+        const y = top ? 105 : 106 + Math.floor(i / 2) * 17;
+        const w = top ? [116, 64][i] : 90, h = top ? 16 : 15;
         let st = this.menuIndex === i ? 'selected' : 'normal';
         if (!open) {
           const id = 'menu' + i;
@@ -271,6 +272,7 @@
       if (this.overlay === 'help') drawHelpOverlay.call(this, ctx);
       else if (this.overlay === 'workshop') drawWorkshop.call(this, ctx);
       else if (this.overlay === 'stash') this.drawStash(ctx);
+      else if (this.overlay === 'loadout') this.drawLoadout(ctx);
       else if (this.overlay === 'music') drawMusicOverlay.call(this, ctx);
     },
 
