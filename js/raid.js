@@ -252,6 +252,8 @@
       p.muzzleFlash = 0;
       p.fireCooldown = Math.max(p.fireCooldown, 0.18);
       p.weaponId = p.weapons[slot].id;
+      const def = WEAPONS[p.weaponId];
+      this.addFloater(p.x, p.y - 12, def.short, def.rarityColor, 0.8);
       this.audio.sfx('dry');
     },
 
@@ -444,7 +446,7 @@
       this.audio.setMusic('elevator');
       this.audio.setIntensity(2);
       r.cam.shake = Math.max(r.cam.shake, 2.2);
-      this.addToast('ELEVATOR CALLED', 'HOLD OUT - THEN GET ON THE PAD', P.amber, 3.4);
+      this.addToast('ELEVATOR CALLED', 'HOLD OUT FOR ' + D.ELEVATOR_TIME + 'S', P.amber, 3.4);
       this.burst(r.map.pad.x * T, r.map.pad.y * T, 16, [P.amber, P.gold, '#ffffff'], { speed: [20, 85], life: [0.3, 0.7], size: 1 });
       for (const e of r.enemies) {
         if (e.alive && Math.hypot(e.x - p.x, e.y - p.y) < 290) this.alertEnemy(e);
@@ -502,7 +504,7 @@
           el.extractTimer = 0;
           this.audio.sfx('arrive');
           this.audio.setIntensity(1);
-          this.addToast('ELEVATOR READY', 'GET ON THE PAD TO EXTRACT', P.green, 3.6);
+          this.addToast('ELEVATOR READY', 'GET ON THE PAD', P.green, 3.6);
           r.cam.shake = Math.max(r.cam.shake, 2);
           this.burst(r.map.pad.x * T, r.map.pad.y * T, 22, [P.green, P.gold, '#ffffff', P.teal], { speed: [20, 95], life: [0.35, 0.8], size: 1 });
         }

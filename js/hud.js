@@ -15,26 +15,26 @@
   /* Transient notices dock in the left HUD column, below the vitals panel and
      above the weapon slots, so the central aiming area stays clear. */
   function drawNotice(ctx, x, y, maxW, maxY, text, sub, color, alpha) {
-    const innerW = maxW - 22;
+    const innerW = maxW - 14;
     const titleLines = F.wrap(text, innerW, 1).split('\n');
     const subLines = sub ? F.wrap(sub, innerW, 1).split('\n') : [];
     let w = 0;
     for (const line of titleLines) w = Math.max(w, F.width(line));
     for (const line of subLines) w = Math.max(w, F.width(line));
-    w = Math.min(maxW, w + 22);
-    const h = subLines.length ? 14 + (titleLines.length + subLines.length - 1) * 9 : 16;
+    w = Math.min(maxW, w + 14);
+    const h = subLines.length ? 13 + (titleLines.length + subLines.length - 1) * 9 : 5 + titleLines.length * 9;
     if (y + h > maxY) return 0;
     if (alpha <= 0) return h;
     ctx.save();
     ctx.globalAlpha = clamp(alpha, 0, 1);
     A.panel(ctx, x, y, w, h, { fill: '#0e1524', rivets: false, shadow: false });
-    rect(ctx, x + 5, y + 5, 2, h - 10, color);
+    rect(ctx, x + 3, y + 3, 1, h - 6, color);
     for (let i = 0; i < titleLines.length; i++) {
-      F.draw(ctx, titleLines[i], x + 11, y + 4 + i * 9, { color, shadow: 1 });
+      F.draw(ctx, titleLines[i], x + 7, y + 3 + i * 9, { color, shadow: 1 });
     }
-    const subY = y + 4 + titleLines.length * 9;
+    const subY = y + 3 + titleLines.length * 9;
     for (let i = 0; i < subLines.length; i++) {
-      F.draw(ctx, subLines[i], x + 11, subY + i * 9, { color: P.dim });
+      F.draw(ctx, subLines[i], x + 7, subY + i * 9, { color: P.dim });
     }
     ctx.restore();
     return h;
@@ -46,80 +46,71 @@
       const p = r.player, t = r.t, el = r.elevator;
       this.drawMinimap(ctx, r);
 
-      /* ---- vitals panel (top-left) ---- */
-      A.panel(ctx, 6, 5, 126, 34, { alpha: 0.92, rivets: false, shadow: false });
-      F.draw(ctx, 'HP', 12, 9, { color: P.dim });
+      /* ---- vitals panel (top-left): HP, then stamina, dash pip and med-gels ---- */
+      A.panel(ctx, 6, 5, 94, 23, { alpha: 0.88, rivets: false, shadow: false });
+      F.draw(ctx, 'HP', 10, 8, { color: P.dim });
       const hpFrac = clamp(p.hp / p.maxHp, 0, 1);
       const hpCol = hpFrac > 0.5 ? P.green : (hpFrac > 0.25 ? P.amber : P.red);
-      A.drawBar(ctx, 31, 10, 64, 6, hpFrac, hpCol, { hi: 'rgba(255,255,255,0.4)' });
-      F.draw(ctx, String(Math.max(0, Math.ceil(p.hp))), 127, 9, { align: 'right', color: hpFrac > 0.25 ? P.bone : P.red, shadow: 1 });
+      A.drawBar(ctx, 31, 9, 40, 5, hpFrac, hpCol, { hi: 'rgba(255,255,255,0.4)' });
+      F.draw(ctx, String(Math.max(0, Math.ceil(p.hp))), 97, 8, { align: 'right', color: hpFrac > 0.25 ? P.bone : P.red, shadow: 1 });
 
-      F.draw(ctx, 'STA', 12, 19, { color: P.dim });
+      F.draw(ctx, 'STA', 10, 17, { color: P.dim });
       const staCol = p.exhausted ? P.red : (p.sprinting ? P.cyan : P.teal);
-      A.drawBar(ctx, 31, 21, 64, 4, clamp(p.stamina / 100, 0, 1), staCol);
+      A.drawBar(ctx, 31, 19, 31, 3, clamp(p.stamina / 100, 0, 1), staCol);
       // Dash charge pip.
       const dashFrac = p.dashCooldown <= 0 ? 1 : clamp(1 - p.dashCooldown / 1.05, 0, 1);
-      F.draw(ctx, 'DSH', 101, 19, { color: dashFrac >= 1 ? P.cyan : P.faint });
-      rect(ctx, 122, 20, 5, 6, '#05070d');
-      rect(ctx, 123, 21, 3, 4, dashFrac >= 1 ? P.cyan : '#33435f');
-      if (dashFrac < 1) rect(ctx, 123, Math.round(25 - 4 * dashFrac), 3, Math.max(1, Math.round(4 * dashFrac)), P.edgeHi);
-
-      F.draw(ctx, 'MED', 12, 29, { color: P.dim });
-      for (let i = 0; i < p.maxMeds; i++) A.drawMedgel(ctx, 33 + i * 11, 28, i < p.meds);
-      F.draw(ctx, '[Q]', 33 + p.maxMeds * 11 + 2, 29, { color: P.faint });
+      rect(ctx, 66, 17, 5, 7, '#05070d');
+      rect(ctx, 67, 18, 3, 5, dashFrac >= 1 ? P.cyan : '#33435f');
+      if (dashFrac < 1) rect(ctx, 67, Math.round(23 - 5 * dashFrac), 3, Math.max(1, Math.round(5 * dashFrac)), P.edgeHi);
+      for (let i = 0; i < p.maxMeds; i++) A.drawMedgel(ctx, 78 + i * 10, 17, i < p.meds);
 
       /* ---- elevator status (top-center) ---- */
       if (el.state !== 'idle') {
-        A.panel(ctx, 134, 5, 124, 28, { alpha: 0.93, rivets: false, shadow: false, edge: el.state === 'ready' ? P.green : P.edge });
-        const lx = 139, rx = 252;
+        A.panel(ctx, 111, 5, 98, 23, { alpha: 0.9, rivets: false, shadow: false, edge: el.state === 'ready' ? P.green : P.edge });
         if (el.state === 'incoming') {
           const low = el.timer <= 5;
-          F.draw(ctx, 'ELEVATOR', lx, 9, { color: P.amber, shadow: 1 });
+          F.draw(ctx, 'ELEVATOR', 115, 8, { color: P.amber, shadow: 1 });
           const sec = Math.max(0, Math.ceil(el.timer));
           const secCol = low ? (Math.floor(t * 6) % 2 === 0 ? P.red : P.gold) : P.gold;
-          F.draw(ctx, sec + 'S', rx, 9, { align: 'right', color: secCol, shadow: 1 });
-          A.drawBar(ctx, 139, 20, 114, 4, clamp(el.timer / D.ELEVATOR_TIME, 0, 1), low ? P.red : P.amber);
+          F.draw(ctx, sec + 'S', 205, 8, { align: 'right', color: secCol, shadow: 1 });
+          A.drawBar(ctx, 116, 19, 88, 3, clamp(el.timer / D.ELEVATOR_TIME, 0, 1), low ? P.red : P.amber);
         } else {
           const blink = Math.floor(t * 4) % 2 === 0;
-          F.draw(ctx, 'ELEVATOR READY', lx, 9, { color: blink ? P.green : P.gold, shadow: 1 });
-          F.draw(ctx, 'GO', rx, 9, { align: 'right', color: blink ? P.bone : P.green, shadow: 1 });
-          F.draw(ctx, this.onPad(p) ? 'BOARDING...' : 'GET ON THE PAD', lx, 19, { color: this.onPad(p) ? P.green : P.dim });
+          F.draw(ctx, 'ELEVATOR READY', 160, 8, { align: 'center', color: blink ? P.green : P.gold, shadow: 1 });
+          F.draw(ctx, this.onPad(p) ? 'BOARDING...' : 'GET ON THE PAD', 160, 17, { align: 'center', color: this.onPad(p) ? P.green : P.dim });
         }
       }
 
       /* ---- haul / kills panel (bottom-right) ---- */
       const haulText = 'HAUL ' + fmt(r.haul), killText = 'KILLS ' + fmt(r.kills);
-      const hpw = Math.max(F.width(haulText), F.width(killText)) + 49;
+      const hpw = Math.max(F.width(haulText), F.width(killText)) + 43;
       const hpx = 318 - hpw;
-      A.panel(ctx, hpx, 153, hpw, 24, { alpha: 0.9, rivets: false, shadow: false });
-      F.draw(ctx, '[TAB]', hpx + 6, 156, { color: P.faint });
-      F.draw(ctx, haulText, 311, 156, { align: 'right', color: P.gold, shadow: 1 });
-      F.draw(ctx, killText, 311, 166, { align: 'right', color: P.dim });
+      A.panel(ctx, hpx, 154, hpw, 23, { alpha: 0.88, rivets: false, shadow: false });
+      F.draw(ctx, '[TAB]', hpx + 4, 157, { color: P.faint });
+      F.draw(ctx, haulText, 314, 157, { align: 'right', color: P.gold, shadow: 1 });
+      F.draw(ctx, killText, 314, 166, { align: 'right', color: P.dim });
 
-      /* ---- weapon slots (bottom-left) ---- */
-      A.panel(ctx, 6, 139, 140, 35, { alpha: 0.93, rivets: false, shadow: false });
+      /* ---- weapon slots (bottom-left): key, icon, ammo; the name floats up on switching ---- */
+      A.panel(ctx, 6, 148, 94, 29, { alpha: 0.88, rivets: false, shadow: false });
       for (let i = 0; i < 2; i++) {
         const w = p.weapons[i];
         const active = p.slot === i;
-        const ry = 142 + i * 15;
-        rect(ctx, 8, ry, 135, 15, active ? '#2a241d' : '#101827');
-        frameRect(ctx, 8, ry, 135, 15, active ? P.amber : '#27344c');
-        if (active) rect(ctx, 10, ry + 2, 2, 11, P.amber);
-        A.keycap(ctx, 14, ry + 2, String(i + 1));
+        const ry = 150 + i * 13;
+        rect(ctx, 8, ry, 90, 12, active ? '#2a241d' : '#101827');
+        if (active) frameRect(ctx, 8, ry, 90, 12, P.amber);
+        F.draw(ctx, String(i + 1), 12, ry + 3, { color: active ? P.gold : P.faint });
         if (w) {
-          const def = W[w.id];
-          A.drawWeaponIcon(ctx, 41, ry + 7, w.id, active ? def.rarityColor : '#65738a');
-          F.draw(ctx, def.short, 55, ry + 3, { color: active ? P.bone : P.dim, shadow: active ? 1 : null });
+          A.drawWeaponIcon(ctx, 32, ry + 6, w.id, active ? W[w.id].rarityColor : '#65738a');
           const ammo = w.mag + '/' + w.reserve;
           const acol = w.mag === 0 ? (w.reserve === 0 ? P.red : P.amber) : (active ? P.bone : P.dim);
-          F.draw(ctx, ammo, 140, ry + 3, { align: 'right', color: acol, shadow: active ? 1 : null });
+          F.draw(ctx, ammo, 95, ry + 3, { align: 'right', color: acol, shadow: active ? 1 : null });
           if (active && p.reloading) {
             const k = clamp(1 - p.reloadTimer / Math.max(0.01, p.reloadTotal), 0, 1);
-            rect(ctx, 10, ry + 12, 131, 2, '#05070d');
-            rect(ctx, 10, ry + 12, Math.round(131 * k), 2, P.cyan);
+            rect(ctx, 9, ry + 10, 88, 1, '#05070d');
+            rect(ctx, 9, ry + 10, Math.round(88 * k), 1, P.cyan);
           }
         } else {
-          F.draw(ctx, 'EMPTY SLOT', 55, ry + 3, { color: P.faint });
+          F.draw(ctx, 'EMPTY', 95, ry + 3, { align: 'right', color: P.faint });
         }
       }
 
@@ -128,22 +119,22 @@
       if (!splash) this.drawPadArrow(ctx, r, cx, cy);
 
       if (!splash) {
-        let ny = 41;
+        let ny = 30;
         if (r.zoneToast) {
           const zt = r.zoneToast;
           let a = 1;
           if (zt.t < 0.25) a = zt.t / 0.25;
           else if (zt.t > zt.dur - 0.5) a = (zt.dur - zt.t) / 0.5;
-          const h = drawNotice(ctx, 6, ny, 140, 139, zt.text, zt.sub, P.gold, a);
+          const h = drawNotice(ctx, 6, ny, 124, 146, zt.text, '', P.gold, a);
           if (h) ny += h + 1;
         }
-        for (let i = 0; i < r.toasts.length; i++) {
-          const ts = r.toasts[i];
+        // Only the newest message, so the column never stacks up.
+        const ts = r.toasts[r.toasts.length - 1];
+        if (ts) {
           let a = 1;
           if (ts.t < 0.18) a = ts.t / 0.18;
           else if (ts.t > ts.dur - 0.45) a = Math.max(0, (ts.dur - ts.t) / 0.45);
-          const h = drawNotice(ctx, 6, ny, 140, 139, ts.text, ts.sub, ts.color, a);
-          if (h) ny += h + 1;
+          drawNotice(ctx, 6, ny, 124, 146, ts.text, ts.sub, ts.color, a);
         }
       }
 

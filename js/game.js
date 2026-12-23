@@ -484,7 +484,7 @@
       this.world.computeFlow(player.x, player.y);
       this.audio.setMusic('raid');
       this.audio.setIntensity(1);
-      this.addToast('RAID STARTED', 'SCAVENGE · CALL THE ELEVATOR · EXTRACT', P.gold, 4.2);
+      this.addToast('RAID STARTED', 'LOOT, THEN EXTRACT', P.gold, 4.2);
     }
 
     endRaid(extracted) {
