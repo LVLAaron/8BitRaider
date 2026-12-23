@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>8-Bit Raider</title>
+  <meta name="description" content="A tiny 8-bit extraction shooter. Scavenge, scrap ARC machines, call the elevator, and get out alive.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="cabinet" aria-label="8-Bit Raider game">
+    <div class="screen-frame">
+      <canvas id="game" width="320" height="180" aria-label="8-Bit Raider game screen" tabindex="0"></canvas>
+      <div class="scanlines" aria-hidden="true"></div>
+    </div>
+    <p class="under-hint">
+      <span>WASD MOVE</span><span>MOUSE AIM + FIRE</span><span>E INTERACT</span><span>ESC PAUSE</span><span>F FULLSCREEN</span>
+    </p>
+  </main>
+
+  <script src="js/font.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/raid.js"></script>
+  <script src="js/combat.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/hud.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

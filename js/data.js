@@ -1,0 +1,265 @@
+/* 8-Bit Raider — static game data */
+(function () {
+  'use strict';
+
+  const VIEW_W = 320;
+  const VIEW_H = 180;
+  const TILE = 16;
+
+  // Difficulty tuning: player health multiplier. 4 = 4x health test build; set to 1 for the original balance.
+  const PLAYER_HP_MULT = 8;
+  // Difficulty tuning: starting ammo multiplier (spare reserve and its cap; magazine sizes are unchanged).
+  const START_AMMO_MULT = 8;
+
+  const PAL = {
+    void: '#070912',
+    ink: '#0b0d1a',
+    panel: '#111726',
+    panelHi: '#1c263b',
+    edge: '#33435f',
+    edgeHi: '#5b7194',
+    bone: '#f4f1de',
+    dim: '#93a1bd',
+    faint: '#5d6c88',
+    amber: '#f6a43a',
+    gold: '#ffd166',
+    orange: '#e8752a',
+    rust: '#b8462c',
+    red: '#ef4b4b',
+    teal: '#3fd0c9',
+    cyan: '#6ee7ff',
+    green: '#7bd66b',
+    acid: '#c4f04e',
+    purple: '#c77dff',
+    pink: '#ff7ab8',
+  };
+
+  const WEAPONS = {
+    smg: {
+      id: 'smg', name: 'RUSTLER SMG', short: 'RUSTLER', rarity: 'COMMON', rarityColor: '#d8d2c2',
+      mag: 24, reserve: 120, reserveMax: 168, dmg: 15, rate: 0.085, spread: 0.085, pellets: 1,
+      speed: 370, range: 195, reload: 1.1, auto: true, pierce: 0, kick: 0.5, muzzle: 12,
+      sfx: 'shoot_smg', bulletColor: '#ffe08a', desc: 'FAST / FORGIVING',
+    },
+    rifle: {
+      id: 'rifle', name: 'LONGBOLT', short: 'LONGBOLT', rarity: 'UNCOMMON', rarityColor: '#7bd66b',
+      mag: 6, reserve: 30, reserveMax: 48, dmg: 28, rate: 0.42, spread: 0.012, pellets: 1,
+      speed: 620, range: 360, reload: 1.45, auto: false, pierce: 2, kick: 2.2, muzzle: 17,
+      sfx: 'shoot_rifle', bulletColor: '#b6ff8a', desc: 'HIGH DAMAGE / PIERCES',
+    },
+    shotgun: {
+      id: 'shotgun', name: 'SCRAP CANNON', short: 'CANNON', rarity: 'RARE', rarityColor: '#4cc9f0',
+      mag: 5, reserve: 20, reserveMax: 35, dmg: 10, rate: 0.68, spread: 0.27, pellets: 6,
+      speed: 330, range: 130, reload: 1.75, auto: false, pierce: 0, kick: 3, muzzle: 15,
+      sfx: 'shoot_shotgun', bulletColor: '#9be7ff', desc: '6 PELLETS / CLOSE RANGE',
+    },
+    carbine: {
+      id: 'carbine', name: 'ARC CARBINE', short: 'CARBINE', rarity: 'EPIC', rarityColor: '#c77dff',
+      mag: 18, reserve: 72, reserveMax: 108, dmg: 14, rate: 0.1, spread: 0.045, pellets: 1,
+      speed: 470, range: 250, reload: 1.25, auto: true, pierce: 1, kick: 0.8, muzzle: 14,
+      sfx: 'shoot_carbine', bulletColor: '#e3a8ff', desc: 'RAPID / PIERCING ROUNDS',
+    },
+  };
+
+  const WEAPON_IDS = ['smg', 'rifle', 'shotgun', 'carbine'];
+
+  // Scale spare ammo for every weapon (starting SMG, weapon cases and ammo pickup limits).
+  for (const id of WEAPON_IDS) {
+    WEAPONS[id].reserve *= START_AMMO_MULT;
+    WEAPONS[id].reserveMax *= START_AMMO_MULT;
+  }
+
+  const UPGRADES = [
+    {
+      id: 'plating', name: 'ARMOR PLATING', desc: '+' + (20 * PLAYER_HP_MULT) + ' MAX HP', costs: [150, 320, 560], max: 3, color: PAL.red,
+    },
+    {
+      id: 'tuning', name: 'WEAPON TUNING', desc: '+12% DAMAGE', costs: [180, 380, 650], max: 3, color: PAL.amber,
+    },
+    {
+      id: 'scavenger', name: 'SCAVENGER RIG', desc: '+12% SALVAGE', costs: [120, 260, 460], max: 3, color: PAL.teal,
+    },
+  ];
+
+  const ITEMS = {
+    1: [
+      { name: 'SCRAP METAL', min: 6, max: 12, w: 46, color: '#b8c0cc' },
+      { name: 'WIRE BUNDLE', min: 12, max: 20, w: 28, color: '#3fd0c9' },
+      { name: 'RIG GEL', min: 15, max: 24, w: 16, color: '#f6a43a' },
+      { name: 'CIRCUIT BOARD', min: 28, max: 40, w: 10, color: '#7bd66b' },
+    ],
+    2: [
+      { name: 'WIRE BUNDLE', min: 14, max: 22, w: 22, color: '#3fd0c9' },
+      { name: 'CIRCUIT BOARD', min: 24, max: 38, w: 32, color: '#7bd66b' },
+      { name: 'SERVO MOTOR', min: 36, max: 52, w: 24, color: '#f6a43a' },
+      { name: 'ARC ALLOY', min: 55, max: 76, w: 16, color: '#c77dff' },
+      { name: 'MACHINE CORE', min: 88, max: 118, w: 6, color: '#ef4b4b' },
+    ],
+    3: [
+      { name: 'CIRCUIT BOARD', min: 28, max: 42, w: 18, color: '#7bd66b' },
+      { name: 'SERVO MOTOR', min: 42, max: 58, w: 22, color: '#f6a43a' },
+      { name: 'ARC ALLOY', min: 62, max: 88, w: 30, color: '#c77dff' },
+      { name: 'MACHINE CORE', min: 96, max: 132, w: 22, color: '#ef4b4b' },
+      { name: 'FOUNDRY KEY', min: 150, max: 210, w: 8, color: '#ffd166' },
+    ],
+  };
+
+  const ENEMY_DEFS = {
+    scrapper: {
+      id: 'scrapper', name: 'SCRAPPER', hp: 24, speed: 64, radius: 5, dmg: 9, detect: 102,
+      touchRange: 13, cooldown: 0.82, hover: false, score: 8, color: '#e8752a',
+    },
+    wasp: {
+      id: 'wasp', name: 'WASP', hp: 30, speed: 52, radius: 5, dmg: 8, detect: 122,
+      keepMin: 46, keepMax: 88, range: 168, cooldown: 1.75, bulletSpeed: 132,
+      hover: true, score: 12, color: '#ef4b4b',
+    },
+    sentinel: {
+      id: 'sentinel', name: 'SENTINEL', hp: 95, speed: 34, radius: 9, dmg: 8, detect: 138,
+      range: 152, cooldown: 2.1, bulletSpeed: 150, pellets: 3, spread: 0.2,
+      touchRange: 17, meleeDmg: 16, hover: false, score: 28, color: '#c77dff',
+    },
+  };
+
+  /*
+   * Map legend
+   *  .  dirt            ,  scrub grass      :  cracked road
+   *  f  concrete floor  =  metal deck       x  elevator pad
+   *  ~  toxic pool      #  concrete wall    H  metal wall
+   *  r  rock            t  dead tree        c  scrap container
+   *  p  pipe / machine
+   */
+  const MAP_ROWS = [
+    'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr', // 0
+    'rr..tt..rr..,...r.....rr....t.rr..rr..rr..tt...rrr', // 1
+    '.r..t...,...,...r......,....t.HHHHHHHHHHHHHHHHHHHr', // 2
+    '..,...t.......r...t..,......,.H=============xxxxHr', // 3
+    'rr..t...r.......tt...t...,....H==pp=========xxxxHr', // 4
+    '..tt........,...rr........,...H=====p=======xxxxHr', // 5
+    'r..t...r################.,..t.H=============HHHHHr', // 6
+    'r.,..t..#fffffff#ffffff#..,...====p=============Hr', // 7
+    'r..t...r#fffffff#ffffff#...t..===p==============Hr', // 8
+    '.,..t..r#ffffffffffffff#.,..t.H===pp============Hr', // 9
+    'rr....t.#fffffffffffffff::..t.H=================Hr', // 10
+    'r..,....#fffffff#fffffff::.,..H=================Hr', // 11
+    'r..t....#fffffff#ffffff#::,...H==p==p===========Hr', // 12
+    'r......r#ffffffffffffff#::..,.H=================Hr', // 13
+    '..,...r.#fffffff#ffffff#::t..,HHHH==HHHHHH==HHHHHr', // 14
+    'r..,..t.######ff########::.,..::::::::::::::::..,.', // 15
+    'r....t..,...,....t....r.::::::::::::::::::::::..t.', // 16
+    'r.,..t.....t...r..,....t::.,....,.::..t...::..r...', // 17
+    '..t...r...,....t..,...,r::....t...::.,...,::...t..', // 18
+    'r...t.......,...t.r..,..::..t...,.::..,...::..,,..', // 19
+    'r.,....t......r...t....r::.,....,.::t...r,::..,r..', // 20
+    'r...t..,....,.t..cc.c...::c..,.c..::..c...::~~~~..', // 21
+    'r..,....t...t..,.c....c.::..cc.c..::...c..::~~~~..', // 22
+    'r.....t....,..t..c...c..::c.....c.::..,...::~~~..r', // 23
+    'r..t....,....c..t..,c..c::.c...cc.::..c...====~~..', // 24
+    'r....,......t...c....c..::c.c.c...::.c...,..==~~..', // 25
+    'r..,...t.......c......cc::.c...c..::c...~~~~==...r', // 26
+    'r.....t.....,....c..c..c::..c....c::c...~~~~==.,..', // 27
+    'r.,.::::::::::::::::::::::::::::::::::::~~~...~~~r', // 28
+    'r...::::::::::::::::::::::::::::::::::::~~~...~~~r', // 29
+    'r..,...t....t...c......c....t.c..cc...t......,~~~r', // 30
+    'rr....t......t...c....,...r.....t.....,...,...t...', // 31
+    'rrrttrrttrrrttrrrttrrttrrttrrrrrrttrrrttrttrrrttrr', // 32
+    'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr', // 33
+  ];
+  const MAP_W = 50;
+  const MAP_H = 34;
+
+  const SPAWN = { x: 5.5, y: 29.5 };
+
+  const CRATES = [
+    // Drop zone
+    { x: 2, y: 30, tier: 1, kind: 'supply' },
+    { x: 4, y: 31, tier: 1, kind: 'supply' },
+    // Relay Outpost
+    { x: 10, y: 8, tier: 2, kind: 'supply' },
+    { x: 20, y: 8, tier: 2, kind: 'supply' },
+    { x: 14, y: 13, tier: 2, kind: 'weapon' },
+    { x: 21, y: 14, tier: 3, kind: 'supply' },
+    // Scrapyard
+    { x: 27, y: 22, tier: 2, kind: 'supply' },
+    { x: 33, y: 24, tier: 2, kind: 'supply' },
+    { x: 29, y: 25, tier: 2, kind: 'supply' },
+    { x: 21, y: 26, tier: 1, kind: 'supply' },
+    { x: 37, y: 24, tier: 2, kind: 'weapon' },
+    { x: 22, y: 24, tier: 2, kind: 'supply' },
+    // Toxic Marsh
+    { x: 48, y: 22, tier: 3, kind: 'supply' },
+    { x: 45, y: 29, tier: 3, kind: 'supply' },
+    { x: 41, y: 30, tier: 2, kind: 'supply' },
+    // ARC Foundry
+    { x: 33, y: 3, tier: 3, kind: 'supply' },
+    { x: 32, y: 5, tier: 3, kind: 'supply' },
+    { x: 39, y: 10, tier: 3, kind: 'supply' },
+    { x: 41, y: 12, tier: 2, kind: 'supply' },
+    { x: 46, y: 11, tier: 3, kind: 'weapon' },
+  ];
+
+  const ENEMY_SPAWNS = [
+    // Approach / roads
+    { type: 'scrapper', x: 16, y: 28 },
+    { type: 'scrapper', x: 14, y: 31 },
+    { type: 'wasp', x: 14, y: 25 },
+    // Scrapyard
+    { type: 'scrapper', x: 22, y: 23 },
+    { type: 'scrapper', x: 28, y: 24 },
+    { type: 'scrapper', x: 32, y: 26 },
+    { type: 'scrapper', x: 22, y: 27 },
+    { type: 'scrapper', x: 38, y: 26 },
+    { type: 'wasp', x: 30, y: 23 },
+    { type: 'wasp', x: 36, y: 25 },
+    // Relay Outpost
+    { type: 'scrapper', x: 12, y: 9 },
+    { type: 'scrapper', x: 21, y: 12 },
+    { type: 'wasp', x: 19, y: 10 },
+    { type: 'wasp', x: 13, y: 13 },
+    { type: 'sentinel', x: 20, y: 9 },
+    // Toxic Marsh
+    { type: 'wasp', x: 48, y: 23 },
+    { type: 'wasp', x: 44, y: 25 },
+    { type: 'wasp', x: 41, y: 22 },
+    { type: 'scrapper', x: 43, y: 28 },
+    { type: 'scrapper', x: 42, y: 30 },
+    // ARC Foundry
+    { type: 'sentinel', x: 37, y: 9 },
+    { type: 'sentinel', x: 44, y: 9 },
+    { type: 'wasp', x: 42, y: 7 },
+    { type: 'wasp', x: 35, y: 12 },
+    { type: 'wasp', x: 42, y: 4 },
+    { type: 'scrapper', x: 40, y: 8 },
+    { type: 'scrapper', x: 45, y: 12 },
+    { type: 'scrapper', x: 32, y: 12 },
+    // Outside Foundry
+    { type: 'scrapper', x: 30, y: 16 },
+    { type: 'wasp', x: 39, y: 17 },
+    { type: 'scrapper', x: 34, y: 20 },
+    { type: 'scrapper', x: 12, y: 18 },
+  ];
+
+  // Reinforcements that arrive once the elevator is called.
+  const WAVE_SPAWNS = [
+    { x: 32, y: 8 }, { x: 35, y: 13 }, { x: 44, y: 12 }, { x: 46, y: 8 },
+    { x: 37, y: 17 }, { x: 40, y: 18 }, { x: 41, y: 16 }, { x: 33, y: 18 },
+    { x: 31, y: 12 }, { x: 43, y: 13 }, { x: 40, y: 10 }, { x: 44, y: 17 },
+  ];
+
+  const ZONES = [
+    { id: 'foundry', name: 'ARC FOUNDRY', x0: 29, y0: 1, x1: 48, y1: 13, sub: 'HIGH VALUE // HIGH RISK' },
+    { id: 'outpost', name: 'RELAY OUTPOST', x0: 8, y0: 6, x1: 23, y1: 15, sub: 'ABANDONED COMMS RELAY' },
+    { id: 'marsh', name: 'TOXIC MARSH', x0: 40, y0: 21, x1: 49, y1: 31, sub: 'DO NOT DRINK THE WATER' },
+    { id: 'scrapyard', name: 'SCRAPYARD', x0: 15, y0: 21, x1: 39, y1: 31, sub: 'SALVAGE RICH // SCRAPPER NESTS' },
+    { id: 'drop', name: 'DROP ZONE', x0: 0, y0: 25, x1: 14, y1: 33, sub: "DON'T LOOK BACK" },
+  ];
+
+  const PAD = { x: 46, y: 4.5 };
+  const PAD_TILE = { x0: 44, y0: 3, x1: 47, y1: 5 };
+  const ELEVATOR_TIME = 24;
+
+  window.GameData = {
+    VIEW_W, VIEW_H, TILE, PLAYER_HP_MULT, START_AMMO_MULT, PAL, WEAPONS, WEAPON_IDS, UPGRADES, ITEMS, ENEMY_DEFS,
+    MAP_ROWS, MAP_W, MAP_H, SPAWN, CRATES, ENEMY_SPAWNS, WAVE_SPAWNS, ZONES, PAD, PAD_TILE, ELEVATOR_TIME,
+  };
+})();

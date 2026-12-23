@@ -1,0 +1,107 @@
+:root {
+  --void: #070912;
+  --panel: #101522;
+  --edge: #26314a;
+  --amber: #f6a43a;
+  --cyan: #3fd0c9;
+  --bone: #f4f1de;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--bone);
+  background:
+    radial-gradient(circle at 50% 38%, rgba(246, 164, 58, 0.10), transparent 46%),
+    radial-gradient(circle at 50% 100%, rgba(63, 208, 201, 0.08), transparent 48%),
+    repeating-linear-gradient(0deg, transparent 0 31px, rgba(255, 255, 255, 0.018) 31px 32px),
+    repeating-linear-gradient(90deg, transparent 0 31px, rgba(255, 255, 255, 0.018) 31px 32px),
+    var(--void);
+  font-family: ui-monospace, "Cascadia Mono", "Courier New", monospace;
+}
+
+.cabinet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(96vw, calc((100vh - 62px) * 16 / 9));
+}
+
+.screen-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 6px;
+  background: linear-gradient(145deg, #293247, #0d111b 55%, #1c2537);
+  border: 1px solid #3b4a68;
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 1px #05070d,
+    0 18px 60px rgba(0, 0, 0, 0.65),
+    0 0 70px rgba(246, 164, 58, 0.10);
+}
+
+#game {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #0b0d1a;
+  border-radius: 3px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  outline: none;
+  cursor: default;
+}
+
+.scanlines {
+  position: absolute;
+  inset: 6px;
+  border-radius: 3px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.34) 100%);
+  mix-blend-mode: multiply;
+}
+
+.under-hint {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  margin: 0;
+  color: #7f8ca8;
+  font-size: clamp(9px, 1.05vw, 12px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.under-hint span {
+  white-space: nowrap;
+}
+
+.under-hint span::before {
+  content: "■";
+  margin-right: 6px;
+  color: var(--amber);
+  font-size: 0.7em;
+  vertical-align: 1px;
+}
+
+@media (max-height: 520px) {
+  .under-hint { display: none; }
+  .cabinet { width: min(97vw, calc((100vh - 24px) * 16 / 9)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-frame { transition: none; }
+}

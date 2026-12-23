@@ -1,0 +1,478 @@
+/* 8-Bit Raider — rendering: frame dispatch, menus, overlays, raid world */
+(function () {
+  'use strict';
+
+  const D = window.GameData;
+  const P = D.PAL;
+  const T = D.TILE;
+  const VW = D.VIEW_W, VH = D.VIEW_H;
+  const F = window.Font;
+  const A = window.Art;
+  const W = D.WEAPONS;
+  const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+  const fmt = (n) => String(Math.max(0, Math.floor(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const fmtTime = (s) => {
+    s = Math.max(0, Math.floor(s));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  };
+
+  let miniCache = null;
+  let vig = null, vigRed = null;
+
+  function rect(ctx, x, y, w, h, col) {
+    ctx.fillStyle = col;
+    ctx.fillRect(x, y, w, h);
+  }
+
+  function frameRect(ctx, x, y, w, h, col) {
+    rect(ctx, x, y, w, 1, col);
+    rect(ctx, x, y + h - 1, w, 1, col);
+    rect(ctx, x, y, 1, h, col);
+    rect(ctx, x + w - 1, y, 1, h, col);
+  }
+
+  function ensureVig(ctx) {
+    if (vig) return;
+    vig = ctx.createRadialGradient(160, 90, 68, 160, 90, 196);
+    vig.addColorStop(0, 'rgba(4,6,14,0)');
+    vig.addColorStop(0.72, 'rgba(4,6,14,0.12)');
+    vig.addColorStop(1, 'rgba(4,6,14,0.6)');
+    vigRed = ctx.createRadialGradient(160, 90, 52, 160, 90, 182);
+    vigRed.addColorStop(0, 'rgba(239,75,75,0)');
+    vigRed.addColorStop(0.6, 'rgba(239,75,75,0.05)');
+    vigRed.addColorStop(1, 'rgba(239,75,75,0.92)');
+  }
+
+  function getMini() {
+    if (miniCache) return miniCache;
+    const cv = document.createElement('canvas');
+    cv.width = D.MAP_W; cv.height = D.MAP_H;
+    const c = cv.getContext('2d');
+    const COL = {
+      '#': '#67758c', 'H': '#8da1bb', '=': '#3c4e65', 'x': '#f6a43a', 'f': '#343d50',
+      ':': '#2c3044', '~': '#1f6e78', 'r': '#191b26', 't': '#24382d', 'c': '#5a4637',
+      'p': '#5a4637', '.': '#222637', ',': '#26332d',
+    };
+    for (let y = 0; y < D.MAP_H; y++) {
+      const row = D.MAP_ROWS[y];
+      for (let x = 0; x < D.MAP_W; x++) {
+        c.fillStyle = COL[row[x]] || '#262a38';
+        c.fillRect(x, y, 1, 1);
+      }
+    }
+    miniCache = cv;
+    return cv;
+  }
+
+  function drawHelpOverlay(ctx) {
+    rect(ctx, 0, 0, VW, VH, 'rgba(4,6,13,0.8)');
+    A.panel(ctx, 18, 8, 284, 164, { fill: '#101624', edge: P.edge });
+    F.draw(ctx, 'FIELD MANUAL', 28, 15, { scale: 2, color: P.gold, shadow: 1, outline: true, outlineColor: '#060912' });
+    F.draw(ctx, 'HOW TO PLAY', 292, 21, { align: 'right', color: P.dim });
+    rect(ctx, 28, 32, 264, 1, P.edge);
+    rect(ctx, 28, 33, 264, 1, '#070a12');
+
+    const left = [
+      ['WASD', 'MOVE'], ['MOUSE', 'AIM + FIRE'], ['E', 'LOOT / INTERACT'],
+      ['R', 'RELOAD'], ['Q', 'USE MED-GEL'], ['1 2', 'SWAP WEAPON'],
+    ];
+    const right = [
+      ['SHIFT', 'SPRINT'], ['SPACE', 'DASH'], ['M', 'MUTE SOUND'],
+      ['F', 'FULLSCREEN'], ['ESC', 'PAUSE'], ['ENTER', 'CONFIRM'],
+    ];
+    const keyRow = (x, y, key, label) => {
+      const kw = A.keycap(ctx, x, y, key);
+      F.draw(ctx, label, x + kw + 5, y + 2, { color: P.bone, shadow: 1 });
+    };
+    for (let i = 0; i < left.length; i++) {
+      keyRow(28, 38 + i * 13, left[i][0], left[i][1]);
+      keyRow(166, 38 + i * 13, right[i][0], right[i][1]);
+    }
+    rect(ctx, 158, 39, 1, 73, '#1d2940');
+    rect(ctx, 28, 117, 264, 1, P.edge);
+    rect(ctx, 28, 118, 264, 1, '#070a12');
+
+    const brief = "LOOT CRATES AND SCRAP ARC MACHINES. CALL THE ELEVATOR ON THE TOP-RIGHT PAD. HOLD OUT, THEN STAND ON THE PAD TO EXTRACT. IF YOU DIE, YOUR HAUL IS LOST.";
+    const lines = F.wrap(brief, 264, 1).split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      F.draw(ctx, lines[i], 28, 122 + i * 9, { color: i === lines.length - 1 ? P.amber : P.dim });
+    }
+    F.draw(ctx, 'CLICK OR PRESS [ESC] TO CLOSE', 160, 162, { align: 'center', color: P.faint });
+    this.addButton('helpClose', 0, 0, VW, VH, () => this.closeOverlay());
+  }
+
+  function drawWorkshop(ctx) {
+    rect(ctx, 0, 0, VW, VH, 'rgba(4,6,13,0.8)');
+    A.panel(ctx, 18, 8, 284, 164, { fill: '#101624', edge: P.edge });
+    F.draw(ctx, 'WORKSHOP', 28, 16, { scale: 2, color: P.gold, shadow: 1, outline: true, outlineColor: '#060912' });
+    F.draw(ctx, 'SALVAGE ' + fmt(this.save.salvage), 292, 21, { align: 'right', color: P.teal, shadow: 1 });
+    rect(ctx, 28, 34, 264, 1, P.edge);
+    rect(ctx, 28, 35, 264, 1, '#070a12');
+
+    for (let i = 0; i < D.UPGRADES.length; i++) {
+      const up = D.UPGRADES[i];
+      const lvl = this.save.upgrades[up.id] || 0;
+      const maxed = lvl >= up.max;
+      const cost = maxed ? 0 : up.costs[lvl];
+      const afford = !maxed && this.save.salvage >= cost;
+      const y = 40 + i * 30;
+      const id = 'up' + i;
+      this.addButton(id, 28, y, 264, 27, () => this.buyUpgrade(i));
+      const hover = this.hoverId === id;
+      rect(ctx, 28, y, 264, 27, hover ? '#1f2b42' : '#151d2e');
+      frameRect(ctx, 28, y, 264, 27, hover ? P.amber : '#2c3a55');
+      rect(ctx, 30, y + 2, 2, 23, maxed ? P.faint : up.color);
+      A.keycap(ctx, 37, y + 8, String(i + 1));
+      F.draw(ctx, up.name, 54, y + 5, { color: P.bone, shadow: 1 });
+      F.draw(ctx, up.desc, 54, y + 15, { color: P.dim });
+
+      for (let k = 0; k < up.max; k++) {
+        const px = 158 + k * 9, py = y + 7;
+        rect(ctx, px, py, 8, 8, '#05070d');
+        rect(ctx, px + 1, py + 1, 6, 6, k < lvl ? up.color : '#222c40');
+        if (k < lvl) rect(ctx, px + 1, py + 1, 6, 1, 'rgba(255,255,255,0.4)');
+      }
+      F.draw(ctx, 'LV ' + lvl + '/' + up.max, 158, y + 17, { color: P.faint });
+
+      if (maxed) {
+        F.draw(ctx, 'MAXED', 288, y + 5, { align: 'right', color: P.green, shadow: 1 });
+        F.draw(ctx, 'FULLY UPGRADED', 288, y + 15, { align: 'right', color: P.faint });
+      } else {
+        F.draw(ctx, 'UPGRADE ' + fmt(cost), 288, y + 5, { align: 'right', color: afford ? P.gold : P.faint, shadow: 1 });
+        F.draw(ctx, afford ? 'CLICK OR [' + (i + 1) + ']' : 'NEED ' + fmt(cost - this.save.salvage), 288, y + 15, {
+          align: 'right', color: afford ? P.dim : P.red,
+        });
+      }
+    }
+
+    const m = this.overlayMsg;
+    F.draw(ctx, m ? m.text : 'UPGRADES ARE PERMANENT FOR ALL FUTURE RAIDS', 160, 134, {
+      align: 'center', color: m ? m.color : P.dim, shadow: 1,
+    });
+    F.draw(ctx, '[1] [2] [3] BUY · [ESC] BACK · [M] SOUND', 160, 147, { align: 'center', color: P.faint });
+    F.draw(ctx, 'SALVAGE IS EARNED BY EXTRACTING WITH HAUL', 160, 158, { align: 'center', color: '#55637f' });
+  }
+
+  Object.assign(window.Game.prototype, {
+
+    draw() {
+      const ctx = this.ctx;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.imageSmoothingEnabled = false;
+      this.buttons = [];
+      this.hoverId = null;
+
+      if (this.state === 'menu') this.drawMenu(ctx);
+      else if (this.state === 'results') this.drawResults(ctx);
+      else if (this.state === 'paused') { this.drawRaid(ctx); this.drawPause(ctx); }
+      else this.drawRaid(ctx);
+
+      let cur = 'default';
+      if (this.state === 'raid' && this.raid && !this.raid.dead && !this.raid.extracted) cur = 'none';
+      else if (this.hoverId) cur = 'pointer';
+      if (this.canvas.style.cursor !== cur) this.canvas.style.cursor = cur;
+      this.cursor = cur;
+    },
+
+    drawMenu(ctx) {
+      const t = this.time;
+      A.drawTitleBackdrop(ctx, t);
+      A.drawLogo(ctx, 160, 8, t);
+      F.draw(ctx, 'SCAVENGE. SURVIVE. EXTRACT.', 160, 72, {
+        align: 'center', color: P.bone, shadow: 1, outline: true, outlineColor: '#070912',
+      });
+
+      const labels = ['DEPLOY', 'WORKSHOP', 'HOW TO PLAY'];
+      const accents = [P.amber, P.teal, P.edgeHi];
+      const open = !!this.overlay;
+      A.panel(ctx, 86, 85, 148, 66, { alpha: 0.95 });
+      for (let i = 0; i < 3; i++) {
+        const y = 90 + i * 19;
+        let st = this.menuIndex === i ? 'selected' : 'normal';
+        if (!open) {
+          const id = 'menu' + i;
+          this.addButton(id, 94, y, 132, 17, () => { this.menuIndex = i; this.activateMenu(i); });
+          if (this.hoverId === id) st = 'hover';
+        } else if (i === this.menuIndex) {
+          st = 'selected';
+        }
+        A.button(ctx, 94, y, 132, 17, labels[i], st, { accent: accents[i] });
+      }
+
+      rect(ctx, 0, 159, VW, 21, 'rgba(5,7,15,0.9)');
+      rect(ctx, 0, 159, VW, 1, P.edge);
+      const s = this.save;
+      F.draw(ctx, 'SALVAGE ' + fmt(s.salvage) + '  ·  BEST HAUL ' + fmt(s.bestHaul) + '  ·  EXTRACTS ' + fmt(s.extracts),
+        160, 162, { align: 'center', color: P.dim });
+      F.draw(ctx, 'SOUND ' + (this.audio.muted ? 'OFF' : 'ON') + ' [M]', 8, 171, { color: P.faint });
+      F.draw(ctx, 'ARROWS + ENTER', 160, 171, { align: 'center', color: P.faint });
+      F.draw(ctx, '[F] FULLSCREEN', 312, 171, { align: 'right', color: P.faint });
+
+      if (this.overlay === 'help') drawHelpOverlay.call(this, ctx);
+      else if (this.overlay === 'workshop') drawWorkshop.call(this, ctx);
+    },
+
+    /* ---------------- raid world ---------------- */
+
+    padColor(r) {
+      const st = r.elevator.state;
+      return st === 'idle' ? P.amber : (st === 'incoming' ? P.gold : P.green);
+    },
+
+    drawPadGround(ctx, t, el) {
+      const x0 = D.PAD_TILE.x0 * T, y0 = D.PAD_TILE.y0 * T;
+      const w = (D.PAD_TILE.x1 - D.PAD_TILE.x0 + 1) * T, h = (D.PAD_TILE.y1 - D.PAD_TILE.y0 + 1) * T;
+      const cx = x0 + w / 2, cy = y0 + h / 2;
+      if (el.state === 'idle') {
+        const sy = y0 + 7 + ((t * 11) % (h - 14));
+        rect(ctx, x0 + 7, Math.floor(sy), w - 14, 1, 'rgba(255,209,102,0.16)');
+      } else if (el.state === 'incoming') {
+        const pulse = 0.5 + 0.5 * Math.sin(t * 6);
+        rect(ctx, x0 + 5, y0 + 5, w - 10, h - 10, 'rgba(246,164,58,' + (0.06 + 0.1 * pulse).toFixed(3) + ')');
+        const rr = 8 + ((t * 24) % 28);
+        frameRect(ctx, Math.round(cx - rr), Math.round(cy - rr * 0.75), Math.round(rr * 2), Math.round(rr * 1.5),
+          'rgba(255,209,102,' + (0.55 * (1 - rr / 40)).toFixed(3) + ')');
+        const sy = y0 + 7 + ((t * 26) % (h - 14));
+        rect(ctx, x0 + 7, Math.floor(sy), w - 14, 1, 'rgba(255,243,184,0.4)');
+      } else {
+        const pulse = 0.5 + 0.5 * Math.sin(t * 5);
+        rect(ctx, x0 + 5, y0 + 5, w - 10, h - 10, 'rgba(123,214,107,' + (0.14 + 0.1 * pulse).toFixed(3) + ')');
+        if (el.extractTimer > 0) {
+          const k = clamp(el.extractTimer / 0.85, 0, 1);
+          rect(ctx, x0 + 5 + Math.round((w - 10) * (1 - k)), y0 + 5, Math.round((w - 10) * k), h - 10, 'rgba(123,214,107,0.3)');
+        }
+        const rr = 30 - ((t * 18) % 22);
+        frameRect(ctx, Math.round(cx - rr), Math.round(cy - rr * 0.75), Math.round(rr * 2), Math.round(rr * 1.5),
+          'rgba(123,214,107,0.5)');
+      }
+    },
+
+    drawPadBeams(ctx, t, el) {
+      const x0 = D.PAD_TILE.x0 * T, y0 = D.PAD_TILE.y0 * T;
+      const w = (D.PAD_TILE.x1 - D.PAD_TILE.x0 + 1) * T, h = (D.PAD_TILE.y1 - D.PAD_TILE.y0 + 1) * T;
+      const st = el.state;
+      const corners = [[x0 + 8, y0 + 8], [x0 + w - 10, y0 + 8], [x0 + 8, y0 + h - 10], [x0 + w - 10, y0 + h - 10]];
+      for (let i = 0; i < corners.length; i++) {
+        const bx = corners[i][0], by = corners[i][1];
+        const on = st === 'idle' ? true : (Math.floor(t * (st === 'ready' ? 10 : 6) + i) % 2 === 0);
+        const col = this.padColor(this.raid);
+        rect(ctx, bx, by, 2, 2, on ? col : '#3a3226');
+        if (on && st !== 'idle') {
+          const len = st === 'ready' ? 38 : 24;
+          rect(ctx, bx, by - len, 2, len, st === 'ready' ? 'rgba(123,214,107,0.16)' : 'rgba(255,209,102,0.14)');
+          rect(ctx, bx, by - len, 1, len, st === 'ready' ? 'rgba(190,255,180,0.28)' : 'rgba(255,243,184,0.26)');
+        }
+      }
+      if (st === 'incoming') {
+        const blink = Math.floor(t * 4) % 2 === 0;
+        if (blink) {
+          const cx = x0 + w / 2, y0b = y0 - 34;
+          rect(ctx, cx - 1, y0b, 2, 26, 'rgba(255,209,102,0.35)');
+          rect(ctx, cx - 3, y0b + 5, 6, 2, 'rgba(255,209,102,0.5)');
+        }
+      } else if (st === 'ready') {
+        for (let i = 0; i < 4; i++) {
+          const u = (t * 0.55 + i * 0.25) % 1;
+          const px = x0 + 8 + ((i * 17 + 5) % (w - 16));
+          rect(ctx, px, Math.floor(y0 + 6 - u * 24), 1, 3, 'rgba(160,255,150,' + (0.65 * (1 - u)).toFixed(3) + ')');
+        }
+      }
+    },
+
+    drawRaid(ctx) {
+      const r = this.raid;
+      if (!r) return;
+      const t = r.t, p = r.player, world = this.world, cam = r.cam;
+      const sh = cam.shake;
+      let ox = 0, oy = 0;
+      if (sh > 0.1) {
+        ox = (Math.sin(t * 97) + Math.sin(t * 53 + 1.3)) * 0.5 * sh;
+        oy = (Math.sin(t * 83 + 0.7) + Math.sin(t * 61)) * 0.5 * sh;
+      }
+      const cx = clamp(Math.round(cam.x + ox), 0, world.pxW - VW);
+      const cy = clamp(Math.round(cam.y + oy), 0, world.pxH - VH);
+      rect(ctx, 0, 0, VW, VH, P.void);
+
+      ctx.save();
+      ctx.translate(-cx, -cy);
+
+      if (world.cache) ctx.drawImage(world.cache, 0, 0);
+
+      // Water ripples.
+      for (const wt of world.waterTiles) {
+        const wx = wt.x * T, wy = wt.y * T;
+        const sx = wx - cx, sy = wy - cy;
+        if (sx < -16 || sy < -16 || sx > VW || sy > VH) continue;
+        const sd = (wt.x * 7 + wt.y * 13) % 11;
+        const px = wx + 3 + ((sd * 5) % 9), py = wy + 3 + ((sd * 3) % 10) + Math.round(Math.sin(t * 1.6 + sd) * 1.2);
+        const a = 0.1 + 0.2 * (0.5 + 0.5 * Math.sin(t * 1.8 + sd * 1.7));
+        rect(ctx, px, py, 5 - (sd % 2), 1, 'rgba(150,230,225,' + a.toFixed(3) + ')');
+        if (sd % 3 === 0) rect(ctx, px + 7, py + 5, 3, 1, 'rgba(150,230,225,' + (a * 0.7).toFixed(3) + ')');
+      }
+
+      this.drawPadGround(ctx, t, r.elevator);
+
+      // Dash afterimages.
+      for (const q of r.particles) {
+        if (!q.ghost) continue;
+        ctx.globalAlpha = clamp(q.life / q.maxLife, 0, 1) * 0.45;
+        A.drawPlayer(ctx, q.x, q.y, q, t);
+      }
+      ctx.globalAlpha = 1;
+
+      // Ground pickups.
+      for (const pk of r.pickups) {
+        if (pk.x - cx < -20 || pk.y - cy < -20 || pk.x - cx > VW + 20 || pk.y - cy > VH + 20) continue;
+        A.drawPickup(ctx, pk.x, pk.y, pk, t);
+      }
+
+      // Depth-sorted entities.
+      const list = [];
+      for (const c of r.crates) list.push({ y: c.y, kind: 'crate', o: c });
+      for (const wp of r.weaponPickups) list.push({ y: wp.y, kind: 'weapon', o: wp });
+      for (const e of r.enemies) {
+        if (e.spawnT > 0) continue;
+        if (!e.alive && e.deadTime > 0.4) continue;
+        list.push({ y: e.y, kind: 'enemy', o: e });
+      }
+      list.push({ y: p.y, kind: 'player', o: p });
+      list.sort((a, b) => a.y - b.y);
+
+      for (const item of list) {
+        const o = item.o;
+        if (o.x - cx < -40 || o.y - cy < -48 || o.x - cx > VW + 40 || o.y - cy > VH + 44) continue;
+        if (item.kind === 'crate') {
+          A.drawCrate(ctx, o.x, o.y, o, t);
+        } else if (item.kind === 'weapon') {
+          A.drawWeaponPickup(ctx, o.x, o.y, o.id, o.color, t);
+        } else if (item.kind === 'enemy') {
+          if (!o.alive) {
+            ctx.save();
+            ctx.globalAlpha = clamp(1 - o.deadTime / 0.4, 0, 1);
+            this.drawEnemySprite(ctx, o, t);
+            ctx.restore();
+          } else {
+            this.drawEnemySprite(ctx, o, t);
+            this.drawEnemyMarks(ctx, o, t);
+          }
+        } else {
+          if (r.dead) ctx.globalAlpha = clamp(1 - r.deathTimer * 0.45, 0.25, 0.75);
+          else if (p.healFlash > 0.2) ctx.globalAlpha = 0.85 + 0.15 * Math.sin(t * 40);
+          A.drawPlayer(ctx, p.x, p.y, p, t);
+          ctx.globalAlpha = 1;
+          if (!r.dead && p.muzzleFlash > 0) this.drawMuzzle(ctx, p, t);
+          if (!r.dead && p.dashTime > 0) {
+            const a = clamp(p.dashTime / 0.16, 0, 1);
+            frameRect(ctx, Math.round(p.x - 8), Math.round(p.y - 8), 16, 16, 'rgba(110,231,255,' + (0.55 * a).toFixed(3) + ')');
+          }
+        }
+      }
+
+      // Projectiles.
+      for (const b of r.bullets) A.drawPlayerBullet(ctx, b.x, b.y, b);
+      for (const b of r.eBullets) A.drawEnemyBullet(ctx, b.x, b.y, t, b.seed);
+
+      // Particles.
+      for (const q of r.particles) {
+        if (q.ghost) continue;
+        const a = clamp(q.life / q.maxLife, 0, 1);
+        ctx.globalAlpha = a;
+        const s = q.size || 1;
+        const px = Math.round(q.x - s / 2), py = Math.round(q.y - s / 2);
+        if (q.x - cx < -8 || q.y - cy < -8 || q.x - cx > VW + 8 || q.y - cy > VH + 8) continue;
+        rect(ctx, px, py, s, s, q.color);
+      }
+      ctx.globalAlpha = 1;
+
+      this.drawPadBeams(ctx, t, r.elevator);
+
+      // Floating text.
+      for (const f of r.floaters) {
+        if (f.x - cx < -70 || f.x - cx > VW + 70 || f.y - cy < -16 || f.y - cy > VH + 20) continue;
+        const a = clamp(f.life / (f.maxLife * 0.5), 0, 1);
+        F.draw(ctx, f.text, Math.round(f.x), Math.round(f.y), {
+          align: 'center', color: f.color, alpha: a, outline: true, outlineColor: '#05070d',
+        });
+      }
+
+      ctx.restore();
+
+      // Screen-space post effects.
+      ensureVig(ctx);
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, VW, VH);
+      let redA = r.redFlash * 0.55;
+      if (!r.dead) {
+        const hf = p.hp / p.maxHp;
+        if (hf < 0.35) redA += (0.22 + 0.18 * Math.sin(t * 7)) * (1 - hf / 0.35);
+      }
+      if (redA > 0.01) {
+        ctx.globalAlpha = clamp(redA, 0, 1);
+        ctx.fillStyle = vigRed;
+        ctx.fillRect(0, 0, VW, VH);
+        ctx.globalAlpha = 1;
+      }
+      if (r.whiteFlash > 0.01) rect(ctx, 0, 0, VW, VH, 'rgba(255,255,255,' + Math.min(0.85, r.whiteFlash * 0.8).toFixed(3) + ')');
+
+      this.drawHUD(ctx, r, cx, cy);
+
+      if (this.state === 'raid' && !r.dead && !r.extracted) {
+        const mwx = this.mouse.x + cam.x, mwy = this.mouse.y + cam.y;
+        let on = false;
+        for (const e of r.enemies) {
+          if (!e.alive || e.spawnT > 0) continue;
+          if (Math.hypot(e.x - mwx, e.y - mwy) <= e.r + 5) { on = true; break; }
+        }
+        A.drawCrosshair(ctx, this.mouse.x, this.mouse.y, on, t);
+      }
+    },
+
+    drawEnemySprite(ctx, e, t) {
+      if (e.type === 'scrapper') A.drawScrapper(ctx, e.x, e.y, e, t);
+      else if (e.type === 'wasp') A.drawWaspBody(ctx, e.x, e.y + Math.sin(t * 3.1 + e.seed) * 2, e, t, false);
+      else A.drawSentinel(ctx, e.x, e.y, e, t);
+    },
+
+    drawEnemyMarks(ctx, e, t) {
+      if (!e.alive) return;
+      const top = e.y - (e.type === 'sentinel' ? 15 : (e.type === 'wasp' ? 13 : 10));
+      if (e.hp < e.maxHp) {
+        const w = e.type === 'sentinel' ? 20 : 12;
+        const x = Math.round(e.x - w / 2), y = Math.round(top - 4);
+        rect(ctx, x - 1, y - 1, w + 2, 4, '#05070d');
+        rect(ctx, x, y, w, 2, '#3a2028');
+        rect(ctx, x, y, Math.max(1, Math.round(w * (e.hp / e.maxHp))), 2, e.type === 'sentinel' ? P.purple : P.red);
+      }
+      if (e.state === 'alert' && e.alertTimer > 0) {
+        const bob = Math.round(Math.sin(t * 12 + e.seed) * 1.5);
+        const by = top - 16 + bob;
+        rect(ctx, Math.round(e.x) - 3, by - 1, 7, 11, '#05070d');
+        rect(ctx, Math.round(e.x) - 2, by, 5, 9, '#3b0f18');
+        F.draw(ctx, '!', Math.round(e.x), by + 1, { align: 'center', color: P.gold });
+      }
+    },
+
+    drawMuzzle(ctx, p, t) {
+      const def = W[p.weaponId];
+      const dist = (def ? def.muzzle : 12) + 4;
+      const mx = Math.round(p.x + Math.cos(p.muzzleAngle) * dist);
+      const my = Math.round(p.y + Math.sin(p.muzzleAngle) * dist);
+      const f = clamp(p.muzzleFlash / 0.055, 0, 1);
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(p.muzzleAngle);
+      rect(ctx, 0, -1, 4 + Math.round(4 * f), 2, 'rgba(255,209,102,0.95)');
+      rect(ctx, 0, -3, 3 + Math.round(2 * f), 6, 'rgba(255,243,184,0.8)');
+      rect(ctx, 2, -1, 3, 2, '#fffbe8');
+      ctx.restore();
+      ctx.fillStyle = 'rgba(255,220,140,' + (0.1 * f).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(mx, my, 15, 0, Math.PI * 2);
+      ctx.fill();
+    },
+  });
+
+  window.RenderUtil = { rect, frameRect, fmt, fmtTime, getMini, clamp };
+})();

@@ -1,0 +1,560 @@
+/* 8-Bit Raider — combat: enemies, projectiles, damage, drops, particles, camera */
+(function () {
+  'use strict';
+
+  const D = window.GameData;
+  const P = D.PAL;
+  const VW = D.VIEW_W, VH = D.VIEW_H;
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  function angleLerp(a, b, t) {
+    let d = b - a;
+    while (d > Math.PI) d -= TAU;
+    while (d < -Math.PI) d += TAU;
+    return a + d * t;
+  }
+
+  Object.assign(window.Game.prototype, {
+
+    /* ---------------- helpers ---------------- */
+
+    addToast(text, sub, color, dur) {
+      const r = this.raid;
+      if (!r) return;
+      r.toasts.push({ text, sub: sub || '', color: color || P.bone, t: 0, dur: dur || 2.8 });
+      if (r.toasts.length > 2) r.toasts.shift();
+    },
+
+    addFloater(x, y, text, color, life) {
+      const r = this.raid;
+      if (!r) return;
+      let stack = 0;
+      for (const f of r.floaters) {
+        if (f.life > 0.2 && Math.abs(f.x - x) < 16 && Math.abs(f.y - y) < 22) stack++;
+      }
+      r.floaters.push({ x, y: y - Math.min(3, stack) * 7, text: String(text), color: color || P.bone, life: life || 0.8, maxLife: life || 0.8 });
+      if (r.floaters.length > 70) r.floaters.shift();
+    },
+
+    burst(x, y, count, colors, o) {
+      const r = this.raid;
+      if (!r) return;
+      o = o || {};
+      const sp = o.speed || [20, 70];
+      const lf = o.life || [0.2, 0.5];
+      const baseSize = o.size || 1;
+      for (let i = 0; i < count; i++) {
+        let a = Math.random() * TAU;
+        if (o.dir != null) a = o.dir + (Math.random() * 2 - 1) * (o.spread == null ? 0.5 : o.spread);
+        const s = rand(sp[0], sp[1]);
+        const life = rand(lf[0], lf[1]);
+        r.particles.push({
+          x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+          life, maxLife: life,
+          size: baseSize > 1 && Math.random() < 0.4 ? baseSize - 1 : baseSize,
+          color: colors[(Math.random() * colors.length) | 0],
+          drag: o.drag == null ? 2.4 : o.drag, gravity: o.gravity || 0,
+        });
+      }
+      if (r.particles.length > 650) r.particles.splice(0, r.particles.length - 650);
+    },
+
+    camShake(n) {
+      if (!this.raid) return;
+      this.raid.cam.shake = Math.min(6.5, Math.max(this.raid.cam.shake, n));
+    },
+
+    sfxAt(name, x, y) {
+      const r = this.raid;
+      if (!r) return;
+      const cx = r.cam.x + VW / 2, cy = r.cam.y + VH / 2;
+      if (Math.abs(x - cx) < 200 && Math.abs(y - cy) < 130) this.audio.sfx(name);
+    },
+
+    /* ---------------- pickups spawned on the ground ---------------- */
+
+    spawnLootPickup(x, y, item, delay) {
+      const r = this.raid;
+      if (!r) return null;
+      const p = r.player;
+      const val = Math.max(1, Math.round(rand(item.min, item.max) * (p.lootMult || 1)));
+      const a = Math.random() * TAU, s = rand(26, 56);
+      const pk = {
+        type: 'loot', name: item.name, color: item.color || P.gold, value: val,
+        x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, age: 0,
+        delay: delay == null ? 0.28 : delay, seed: Math.random() * 10,
+      };
+      r.pickups.push(pk);
+      return pk;
+    },
+
+    spawnAmmoPickup(x, y, delay) {
+      const r = this.raid;
+      if (!r) return null;
+      const a = Math.random() * TAU, s = rand(25, 52);
+      const pk = {
+        type: 'ammo', name: 'AMMO', color: P.gold, value: 0,
+        x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, age: 0,
+        delay: delay == null ? 0.3 : delay, seed: Math.random() * 10,
+      };
+      r.pickups.push(pk);
+      return pk;
+    },
+
+    spawnMedPickup(x, y, delay) {
+      const r = this.raid;
+      if (!r) return null;
+      const a = Math.random() * TAU, s = rand(22, 46);
+      const pk = {
+        type: 'med', name: 'MED-GEL', color: P.green, value: 0,
+        x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, age: 0,
+        delay: delay == null ? 0.34 : delay, seed: Math.random() * 10,
+      };
+      r.pickups.push(pk);
+      return pk;
+    },
+
+    /* ---------------- enemies ---------------- */
+
+    makeEnemy(type, x, y, opts) {
+      opts = opts || {};
+      const def = D.ENEMY_DEFS[type];
+      const alerted = !!opts.alerted;
+      const e = {
+        id: this.nextId++, type, def, x, y,
+        homeX: opts.homeX == null ? x : opts.homeX, homeY: opts.homeY == null ? y : opts.homeY,
+        hp: def.hp, maxHp: def.hp, r: def.radius,
+        angle: type === 'sentinel' ? Math.random() * TAU : Math.random() * TAU,
+        aimAngle: 0, state: alerted ? 'alert' : 'idle', alertTimer: 0,
+        cd: 0.35 + Math.random() * (def.cooldown || 0.8), hurt: 0, lunge: 0,
+        spawnT: 0, deadTime: 0, alive: true, wave: !!opts.wave,
+        walkPhase: Math.random() * TAU, seed: opts.seed == null ? Math.random() * 10 : opts.seed,
+        orbitDir: Math.random() < 0.5 ? -1 : 1, orbitTimer: 1 + Math.random() * 2,
+        wanderTimer: 0.6 + Math.random() * 2.6, wx: x, wy: y,
+      };
+      return e;
+    },
+
+    alertEnemy(e) {
+      const r = this.raid;
+      if (!r || !e.alive || e.state === 'alert') return;
+      e.state = 'alert';
+      e.alertTimer = 1.3;
+      e.cd = Math.min(e.cd, 0.28 + Math.random() * 0.32);
+      e.orbitDir = Math.random() < 0.5 ? -1 : 1;
+      e.orbitTimer = 1 + Math.random() * 2;
+      if (r.alertSfxCd <= 0) {
+        this.sfxAt('alert', e.x, e.y);
+        r.alertSfxCd = 0.45;
+      }
+    },
+
+    alertEnemiesNear(x, y, radius) {
+      const r = this.raid;
+      if (!r) return;
+      for (const e of r.enemies) {
+        if (!e.alive || e.state === 'alert') continue;
+        if (Math.hypot(e.x - x, e.y - y) < radius) this.alertEnemy(e);
+      }
+    },
+
+    moveEnemy(e, mvx, mvy, dt) {
+      if (mvx === 0 && mvy === 0) return;
+      this.world.moveCircle(e, mvx * dt, mvy * dt, e.r);
+    },
+
+    nudgeEnemy(e, dx, dy) {
+      const w = this.world;
+      if (e.type === 'wasp') {
+        e.x = clamp(e.x + dx, 12, w.pxW - 12);
+        e.y = clamp(e.y + dy, 12, w.pxH - 12);
+      } else {
+        w.moveCircle(e, dx, dy, e.r);
+      }
+    },
+
+    updateEnemies(dt) {
+      const r = this.raid, p = r.player, world = this.world;
+      const list = r.enemies;
+
+      for (let i = list.length - 1; i >= 0; i--) {
+        const e = list[i];
+        if (!e.alive) {
+          e.deadTime += dt;
+          if (e.deadTime > 0.9) list.splice(i, 1);
+        }
+      }
+
+      for (const e of list) {
+        if (!e.alive) continue;
+        if (e.spawnT > 0) { e.spawnT -= dt; continue; }
+        e.hurt = Math.max(0, e.hurt - dt);
+        e.cd = Math.max(0, e.cd - dt);
+        if (e.alertTimer > 0) e.alertTimer -= dt;
+        if (e.lunge > 0) e.lunge -= dt;
+
+        const def = e.def;
+        const dx = p.x - e.x, dy = p.y - e.y;
+        const dist = Math.hypot(dx, dy) || 0.001;
+        const nx = dx / dist, ny = dy / dist;
+        const los = world.lineOfSight(e.x, e.y, p.x, p.y);
+        let mvx = 0, mvy = 0, face = null;
+
+        if (e.state === 'idle') {
+          if (!r.dead && !r.extracted && dist < def.detect && los) {
+            this.alertEnemy(e);
+          } else {
+            e.wanderTimer -= dt;
+            let wdx = e.wx - e.x, wdy = e.wy - e.y, wl = Math.hypot(wdx, wdy);
+            if (e.wanderTimer <= 0 || wl < 3) {
+              e.wanderTimer = 1.6 + Math.random() * 3.2;
+              for (let k = 0; k < 12; k++) {
+                const tx = clamp(e.homeX + rand(-42, 42), 14, world.pxW - 14);
+                const ty = clamp(e.homeY + rand(-42, 42), 14, world.pxH - 14);
+                if (!world.circleSolid(tx, ty, def.radius + 1)) {
+                  e.wx = tx; e.wy = ty;
+                  wdx = tx - e.x; wdy = ty - e.y; wl = Math.hypot(wdx, wdy);
+                  break;
+                }
+              }
+            }
+            if (wl > 2) {
+              const sp = def.speed * 0.32;
+              mvx = (wdx / wl) * sp; mvy = (wdy / wl) * sp;
+              face = Math.atan2(wdy, wdx);
+            }
+            if (face != null) e.angle = angleLerp(e.angle, face, Math.min(1, dt * 3.5));
+            e.aimAngle = e.angle;
+            this.moveEnemy(e, mvx, mvy, dt);
+            e.walkPhase += dt * (Math.hypot(mvx, mvy) > 1 ? 4 : 1.2);
+            continue;
+          }
+        }
+
+        if (r.dead || r.extracted) continue;
+
+        if (!los && dist > 330) {
+          e.state = 'idle'; e.homeX = e.x; e.homeY = e.y; e.wx = e.x; e.wy = e.y; e.wanderTimer = 1.2;
+          continue;
+        }
+
+        if (e.type === 'scrapper') {
+          if (los) { mvx = nx * def.speed; mvy = ny * def.speed; }
+          else {
+            const f = world.flowStep(e.x, e.y);
+            if (f) { mvx = f.x * def.speed; mvy = f.y * def.speed; }
+            else { mvx = nx * def.speed * 0.45; mvy = ny * def.speed * 0.45; }
+          }
+          const wob = Math.sin(r.t * 2.2 + e.seed * 3) * 8;
+          mvx += -ny * wob; mvy += nx * wob;
+          face = Math.atan2(dy, dx);
+          if (dist < def.touchRange + 2 && e.cd <= 0) {
+            e.cd = def.cooldown;
+            e.lunge = 0.16;
+            this.damagePlayer(def.dmg, e.x, e.y, 'SCRAPPER');
+            this.sfxAt('melee', e.x, e.y);
+            this.burst(p.x, p.y, 4, [P.orange, P.gold], { speed: [20, 60], life: [0.1, 0.25], size: 1 });
+            if (r.dead) return;
+          }
+        } else if (e.type === 'wasp') {
+          e.orbitTimer -= dt;
+          if (e.orbitTimer <= 0) {
+            e.orbitTimer = 1.2 + Math.random() * 2;
+            if (Math.random() < 0.45) e.orbitDir *= -1;
+          }
+          if (!los) {
+            const f = world.flowStep(e.x, e.y);
+            if (f) { mvx = f.x * def.speed; mvy = f.y * def.speed; }
+            else { mvx = nx * def.speed * 0.6; mvy = ny * def.speed * 0.6; }
+          } else if (dist > def.keepMax) {
+            mvx = nx * def.speed; mvy = ny * def.speed;
+          } else if (dist < def.keepMin) {
+            mvx = -nx * def.speed; mvy = -ny * def.speed;
+          } else {
+            const rad = dist < (def.keepMin + def.keepMax) / 2 ? -10 : 10;
+            mvx = -ny * e.orbitDir * def.speed * 0.85 + nx * rad;
+            mvy = nx * e.orbitDir * def.speed * 0.85 + ny * rad;
+          }
+          face = Math.atan2(dy, dx);
+          e.aimAngle = face;
+          if (los && dist < def.range && e.cd <= 0) {
+            e.cd = def.cooldown + Math.random() * 0.45;
+            e.lunge = 0.12;
+            this.fireEnemyBullet(e, Math.atan2(dy, dx) + rand(-0.055, 0.055), def.bulletSpeed, def.dmg);
+          }
+        } else if (e.type === 'sentinel') {
+          if (!los) {
+            const f = world.flowStep(e.x, e.y);
+            if (f) { mvx = f.x * def.speed; mvy = f.y * def.speed; }
+            else { mvx = nx * def.speed * 0.4; mvy = ny * def.speed * 0.4; }
+          } else if (dist > 74) {
+            mvx = nx * def.speed; mvy = ny * def.speed;
+          } else if (dist < 34) {
+            mvx = -nx * def.speed * 0.4; mvy = -ny * def.speed * 0.4;
+          }
+          face = Math.atan2(dy, dx);
+          e.aimAngle = face;
+          if (dist < def.touchRange + 2 && e.cd <= 0) {
+            e.cd = 1.25;
+            e.lunge = 0.18;
+            this.damagePlayer(def.meleeDmg, e.x, e.y, 'SENTINEL SLAM');
+            this.sfxAt('slam', e.x, e.y);
+            r.cam.shake = Math.min(6.5, r.cam.shake + 2);
+            if (r.dead) return;
+          } else if (los && dist < def.range && e.cd <= 0) {
+            e.cd = def.cooldown + Math.random() * 0.35;
+            e.lunge = 0.16;
+            const base = Math.atan2(dy, dx);
+            for (let bi = 0; bi < def.pellets; bi++) {
+              const a = base + (bi - (def.pellets - 1) / 2) * def.spread + rand(-0.04, 0.04);
+              this.fireEnemyBullet(e, a, def.bulletSpeed, def.dmg);
+            }
+          }
+        }
+
+        if (e.type === 'wasp') {
+          e.x = clamp(e.x + mvx * dt, 12, world.pxW - 12);
+          e.y = clamp(e.y + mvy * dt, 12, world.pxH - 12);
+        } else {
+          this.moveEnemy(e, mvx, mvy, dt);
+        }
+        if (face != null) e.angle = angleLerp(e.angle, face, Math.min(1, dt * (e.type === 'sentinel' ? 3 : 8)));
+        e.walkPhase += dt * (e.type === 'sentinel' ? 5 : (Math.hypot(mvx, mvy) > 2 ? 9 : 2));
+      }
+
+      // Soft separation so packs do not stack on the same pixel.
+      for (let i = 0; i < list.length; i++) {
+        const a = list[i];
+        if (!a.alive || a.spawnT > 0) continue;
+        for (let j = i + 1; j < list.length; j++) {
+          const b = list[j];
+          if (!b.alive || b.spawnT > 0) continue;
+          let dx = b.x - a.x, dy = b.y - a.y;
+          const min = a.r + b.r + 2;
+          const d = Math.hypot(dx, dy);
+          if (d >= min) continue;
+          if (d < 0.001) { dx = 1; dy = 0; }
+          const ux = dx / (d || 1), uy = dy / (d || 1);
+          const push = (min - (d || 0)) * 0.5;
+          this.nudgeEnemy(a, -ux * push, -uy * push);
+          this.nudgeEnemy(b, ux * push, uy * push);
+        }
+      }
+    },
+
+    fireEnemyBullet(e, angle, speed, dmg) {
+      const r = this.raid;
+      const off = e.type === 'sentinel' ? 13 : 8;
+      const mx = e.x + Math.cos(angle) * off, my = e.y + Math.sin(angle) * off;
+      r.eBullets.push({
+        x: mx, y: my, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        dmg, life: 2.8, seed: Math.random() * 10, src: e.type,
+      });
+      if (!r._esfx || r.t - r._esfx > 0.07) {
+        r._esfx = r.t;
+        this.sfxAt('enemy_shot', e.x, e.y);
+      }
+      this.burst(mx, my, 2, [P.red, P.gold], { speed: [10, 35], life: [0.08, 0.18], size: 1, dir: angle, spread: 0.4 });
+    },
+
+    damageEnemy(e, dmg, hx, hy, b) {
+      if (!e.alive) return;
+      const r = this.raid;
+      const val = Math.max(1, Math.round(dmg));
+      e.hp -= dmg;
+      e.hurt = 0.13;
+      if (e.state === 'idle') this.alertEnemy(e);
+      r.stats.hits++;
+      this.addFloater(e.x + rand(-3, 3), e.y - e.r - 5, String(val), val >= 25 ? P.gold : '#fff3d0', 0.55);
+      this.burst(hx, hy, 3, [(b && b.color) || P.gold, '#ffffff', e.def.color], { speed: [18, 65], life: [0.1, 0.24], size: 1 });
+      if (e.hp <= 0) {
+        this.killEnemy(e);
+      } else if (r.hitSfxCd <= 0) {
+        this.sfxAt('hit', hx, hy);
+        r.hitSfxCd = 0.045;
+      }
+    },
+
+    killEnemy(e) {
+      if (!e.alive) return;
+      e.alive = false;
+      e.hp = 0;
+      e.deadTime = 0;
+      const r = this.raid, p = r.player;
+      const big = e.type === 'sentinel';
+      r.kills++;
+      this.sfxAt('kill', e.x, e.y);
+      r.cam.shake = Math.min(6.5, r.cam.shake + (big ? 2.2 : 0.8));
+      this.burst(e.x, e.y, big ? 26 : 13, [e.def.color, P.orange, P.gold, '#3d4856', '#ffffff'], {
+        speed: big ? [30, 150] : [20, 95], life: [0.25, big ? 0.8 : 0.55], size: big ? 2 : 1, gravity: 40,
+      });
+      this.burst(e.x, e.y, big ? 8 : 4, ['#1b2230', '#4a5667', '#9db0c6'], { speed: [20, 70], life: [0.3, 0.6], size: 2 });
+
+      const base = e.type === 'scrapper' ? [5, 12] : (e.type === 'wasp' ? [8, 16] : [22, 38]);
+      if (Math.random() < 0.88 || big) {
+        this.spawnLootPickup(e.x, e.y, {
+          name: big ? 'ARC PLATING' : 'SCRAP METAL', min: base[0], max: base[1], color: big ? P.amber : '#b8c0cc',
+        }, 0.25);
+      }
+      if (big) {
+        this.spawnLootPickup(e.x, e.y, this.rollItem(2), 0.34);
+        if (Math.random() < 0.6) this.spawnAmmoPickup(e.x, e.y, 0.4);
+      } else {
+        if (Math.random() < 0.2) this.spawnAmmoPickup(e.x, e.y, 0.32);
+        if (p.meds < p.maxMeds && Math.random() < 0.08) this.spawnMedPickup(e.x, e.y, 0.36);
+      }
+    },
+
+    damagePlayer(dmg, sx, sy, source) {
+      const r = this.raid, p = r.player;
+      if (!r || r.dead || r.extracted || p.invuln > 0) return;
+      const amt = Math.max(1, Math.round(dmg));
+      p.hp = Math.max(0, p.hp - amt);
+      p.invuln = 0.45;
+      p.hurtFlash = 0.4;
+      r.redFlash = Math.min(1, r.redFlash + 0.55);
+      r.cam.shake = Math.min(6.5, r.cam.shake + 2.1 + amt * 0.05);
+      this.audio.sfx('hurt');
+      this.addFloater(p.x, p.y - 11, '-' + amt, P.red, 0.75);
+      this.burst(p.x, p.y, 6, [P.red, '#ff8a7a', '#ffffff'], { speed: [25, 85], life: [0.15, 0.35], size: 1 });
+      if (p.hp <= 0) this.killPlayer(source);
+    },
+
+    killPlayer(source) {
+      const r = this.raid, p = r.player;
+      if (r.dead) return;
+      r.dead = true;
+      p.dead = true;
+      p.hp = 0;
+      r.deathTimer = 0;
+      r.deathCause = source || 'THE WASTELAND';
+      this.audio.sfx('death');
+      this.audio.setMusic(null);
+      this.mouse.down = false;
+      this.mouse.pressed = false;
+      r.cam.shake = 5.5;
+      this.burst(p.x, p.y, 26, [P.orange, P.red, P.bone, P.gold], { speed: [25, 145], life: [0.4, 1.0], size: 1, gravity: 60 });
+      this.burst(p.x, p.y, 8, ['#1b2230', P.teal, '#8fa1b6'], { speed: [20, 90], life: [0.4, 0.9], size: 2, gravity: 80 });
+    },
+
+    /* ---------------- projectiles ---------------- */
+
+    updateBullets(dt) {
+      const r = this.raid, world = this.world;
+      for (let i = r.bullets.length - 1; i >= 0; i--) {
+        const b = r.bullets[i];
+        const sp = Math.hypot(b.vx, b.vy);
+        const stepLen = sp * dt;
+        b.remaining -= stepLen;
+        if (b.remaining <= 0) { r.bullets.splice(i, 1); continue; }
+        const steps = Math.max(1, Math.ceil(stepLen / 5));
+        let dead = false;
+        for (let s = 0; s < steps && !dead; s++) {
+          b.x += (b.vx * dt) / steps;
+          b.y += (b.vy * dt) / steps;
+          if (b.x < 0 || b.y < 0 || b.x >= world.pxW || b.y >= world.pxH || world.solidPixel(b.x, b.y)) {
+            this.burst(b.x, b.y, 3, [b.color, '#ffffff', P.faint], { speed: [15, 55], life: [0.08, 0.2], size: 1 });
+            if (r.hitSfxCd <= 0) {
+              this.sfxAt('bullet_hit', b.x, b.y);
+              r.hitSfxCd = 0.03;
+            }
+            dead = true;
+            break;
+          }
+          for (const e of r.enemies) {
+            if (!e.alive || e.spawnT > 0) continue;
+            const rr = e.r + 2.2;
+            const dx = b.x - e.x, dy = b.y - e.y;
+            if (dx * dx + dy * dy > rr * rr) continue;
+            if (b.hitIds.indexOf(e.id) >= 0) continue;
+            b.hitIds.push(e.id);
+            this.damageEnemy(e, b.dmg, b.x, b.y, b);
+            if (b.pierce > 0) {
+              b.pierce--;
+            } else {
+              dead = true;
+              break;
+            }
+          }
+        }
+        if (dead) r.bullets.splice(i, 1);
+      }
+    },
+
+    updateEBullets(dt) {
+      const r = this.raid, p = r.player, world = this.world;
+      for (let i = r.eBullets.length - 1; i >= 0; i--) {
+        const b = r.eBullets[i];
+        b.life -= dt;
+        if (b.life <= 0) { r.eBullets.splice(i, 1); continue; }
+        const sp = Math.hypot(b.vx, b.vy);
+        const stepLen = sp * dt;
+        const steps = Math.max(1, Math.ceil(stepLen / 4));
+        let dead = false;
+        for (let s = 0; s < steps && !dead; s++) {
+          b.x += (b.vx * dt) / steps;
+          b.y += (b.vy * dt) / steps;
+          if (b.x < 0 || b.y < 0 || b.x >= world.pxW || b.y >= world.pxH || world.solidPixel(b.x, b.y)) {
+            this.burst(b.x, b.y, 3, [P.red, P.gold, '#ffffff'], { speed: [12, 45], life: [0.08, 0.2], size: 1 });
+            dead = true;
+            break;
+          }
+          const dx = p.x - b.x, dy = p.y - b.y;
+          if (dx * dx + dy * dy < 6.6 * 6.6) {
+            if (!r.dead && p.invuln <= 0) {
+              this.damagePlayer(b.dmg, b.x, b.y, b.src === 'sentinel' ? 'SENTINEL' : 'WASP');
+            }
+            dead = true; // rounds are absorbed or dodged on contact
+            break;
+          }
+        }
+        if (dead) r.eBullets.splice(i, 1);
+      }
+    },
+
+    /* ---------------- particles, floaters, camera ---------------- */
+
+    updateParticles(dt) {
+      const r = this.raid;
+      if (!r) return;
+      for (let i = r.particles.length - 1; i >= 0; i--) {
+        const q = r.particles[i];
+        q.life -= dt;
+        if (q.life <= 0) { r.particles.splice(i, 1); continue; }
+        if (q.ghost) continue;
+        q.x += q.vx * dt;
+        q.y += q.vy * dt;
+        if (q.gravity) q.vy += q.gravity * dt;
+        if (q.drag) {
+          const f = Math.max(0, 1 - q.drag * dt);
+          q.vx *= f; q.vy *= f;
+        }
+      }
+    },
+
+    updateFloaters(dt) {
+      const r = this.raid;
+      if (!r) return;
+      for (let i = r.floaters.length - 1; i >= 0; i--) {
+        const f = r.floaters[i];
+        f.life -= dt;
+        f.y -= dt * 16;
+        if (f.life <= 0) r.floaters.splice(i, 1);
+      }
+    },
+
+    updateCamera(dt) {
+      const r = this.raid;
+      if (!r) return;
+      const p = r.player, world = this.world, cam = r.cam;
+      cam.shake = Math.max(0, cam.shake - dt * 8.5);
+      const tx = clamp(p.x + Math.cos(p.angle) * 16 - VW / 2, 0, world.pxW - VW);
+      const ty = clamp(p.y + Math.sin(p.angle) * 10 - VH / 2, 0, world.pxH - VH);
+      const k = 1 - Math.exp(-dt * 7.5);
+      cam.x += (tx - cam.x) * k;
+      cam.y += (ty - cam.y) * k;
+    },
+  });
+})();
