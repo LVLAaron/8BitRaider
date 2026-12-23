@@ -129,7 +129,7 @@
         angle: type === 'sentinel' ? Math.random() * TAU : Math.random() * TAU,
         aimAngle: 0, state: alerted ? 'alert' : 'idle', alertTimer: 0,
         cd: 0.35 + Math.random() * (def.cooldown || 0.8), hurt: 0, lunge: 0,
-        spawnT: 0, deadTime: 0, alive: true, wave: !!opts.wave,
+        spawnT: 0, deadTime: 0, stun: 0, alive: true, wave: !!opts.wave,
         walkPhase: Math.random() * TAU, seed: opts.seed == null ? Math.random() * 10 : opts.seed,
         orbitDir: Math.random() < 0.5 ? -1 : 1, orbitTimer: 1 + Math.random() * 2,
         wanderTimer: 0.6 + Math.random() * 2.6, wx: x, wy: y,
@@ -227,6 +227,7 @@
         e.cd = Math.max(0, e.cd - dt);
         if (e.alertTimer > 0) e.alertTimer -= dt;
         if (e.lunge > 0) e.lunge -= dt;
+        if (e.stun > 0) { e.stun -= dt; continue; } // shocked: can't move or attack
 
         const def = e.def;
         const dx = p.x - e.x, dy = p.y - e.y;

@@ -413,6 +413,16 @@
           N(0.08, { vol: 0.14, lp: 1600 });
           T(140, 0.08, { type: 'square', vol: 0.09, slideTo: 70 });
           break;
+        case 'shock':
+          N(0.06, { vol: 0.24, hp: 2600 });
+          T(1900, 0.16, { type: 'sawtooth', vol: 0.12, slideTo: 90 });
+          T(90, 0.4, { type: 'square', vol: 0.16, slideTo: 34 });
+          [0.1, 0.17, 0.27, 0.4].forEach((d, i) => this.noise(0.035, { vol: 0.16 - i * 0.03, hp: 3200, at: t + d }));
+          break;
+        case 'zap':
+          N(0.03, { vol: 0.05, hp: 3600 });
+          T(1300, 0.04, { type: 'sawtooth', vol: 0.03, slideTo: 300 });
+          break;
         case 'molotov':
           N(0.05, { vol: 0.14, hp: 3200 });
           this.noise(0.55, { vol: 0.26, lp: 900, at: t + 0.04 });

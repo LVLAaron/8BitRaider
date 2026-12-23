@@ -90,19 +90,24 @@ Choose what to start with on the **Loadout** screen. It has four slots:
 
 - **Two guns** you own. The Rustler SMG is free and can't be lost. Extra copies of other
   guns are spares.
-- **One type of throwable**, up to three from your stash. Molotovs come from vault crates.
+- **One type of throwable**, up to three from your stash. Molotovs and Volt
+  Grenades come from vault crates.
 - **One key** from your stash. A Foundry Key opens a vault crate (see below).
   A packed key isn't sold by the stash screen, and it comes back with you if you extract.
 
 Each map has one locked **vault crate** (purple with gold bands). Opening it uses up a
 Foundry Key, either the one in your loadout or one looted in that raid, and gives you an
 Arc Carbine or Scrap Cannon (a Longbolt if you carry both), two Machine Cores, two Arc
-Alloys, three Molotovs and ammo. The vaults are in the ARC
+Alloys, three Molotovs, three Volt Grenades and ammo. The vaults are in the ARC
 Foundry on the Wasteland and the Cargo Terminal on Flooded Docks (`vault` in `js/data.js`).
 
 A **Molotov** hits every ARC machine within its blast hard, then leaves a fire that keeps
-burning them for five seconds. Fire doesn't hurt you, and walls block it. Molotovs you loot
-can be thrown right away; any left over go to your stash when you extract.
+burning them for five seconds. Fire doesn't hurt you, and walls block it.
+
+A **Volt Grenade** lands as a burst of blue lightning. It stuns the machines it hits for two
+seconds, jumps to up to four more nearby, and leaves the ground electrified for a moment.
+
+Throwables you loot can be used right away; any left over go to your stash when you extract.
 
 Spend salvage in the **Workshop** on permanent upgrades to Armor Plating,
 Weapon Tuning and Scavenger Rig, each with three levels.
@@ -116,7 +121,8 @@ Weapon Tuning and Scavenger Rig, each with three levels.
 | Left mouse button | Fire (hold for automatic weapons) |
 | `E` | Open crate / take weapon / call elevator |
 | `R` | Reload |
-| `G` | Throw a Molotov at the crosshair |
+| `G` | Throw a Molotov or Volt Grenade at the crosshair |
+| `3` | Switch throwable, when you have both |
 | `Q` | Use a med-gel (+360 HP in this 8x health build) |
 | `1` / `2` | Switch weapon slot |
 | `Tab` / `I` | Open / close the backpack (freezes the raid; `W A S D`, arrows or mouse to select) |
@@ -166,7 +172,7 @@ js/lighting.js  lightmap, glow, cast shadows, dust, scorch marks, shockwaves
 js/hud.js       in-raid HUD, minimap, prompts, pause and results screens
 js/inventory.js backpack and stash screens: item stacks, selection, selling
 js/loadout.js   owned weapons, raid gear and the loadout screen
-js/throwables.js throwing Molotovs, fire damage and drawing
+js/throwables.js throwing, fire, lightning and their drawing
 js/main.js      bootstrap
 ```
 

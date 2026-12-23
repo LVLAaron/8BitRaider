@@ -402,6 +402,7 @@
       else if (code === 'KeyQ') this.useMed();
       else if (code === 'KeyE') this.tryInteract();
       else if (code === 'KeyG') this.throwItem();
+      else if (code === 'Digit3' || code === 'Numpad3') this.switchThrowable();
       else if (code === 'Space') this.tryDash();
       else if (code === 'Digit1' || code === 'Numpad1') this.switchWeapon(0);
       else if (code === 'Digit2' || code === 'Numpad2') this.switchWeapon(1);
@@ -479,7 +480,7 @@
         brought: weapons.filter((w) => w && w.id !== D.FREE_WEAPON).map((w) => w.id),
         gear: this.buildRaidGear(),
         player, enemies, crates, weaponPickups: [],
-        bullets: [], eBullets: [], thrown: [], fires: [], throwCd: 0, pickups: [], particles: [], floaters: [],
+        bullets: [], eBullets: [], thrown: [], fires: [], bolts: [], throwCd: 0, throwPick: null, pickups: [], particles: [], floaters: [],
         flashes: [], rings: [], scorches: [],
         cam, elevator: { state: 'idle', timer: D.ELEVATOR_TIME, ticks: 99, waveTimer: 0, extractTimer: 0, waveCount: 0 },
         stats: { shots: 0, hits: 0 },

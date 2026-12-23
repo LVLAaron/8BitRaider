@@ -10,7 +10,7 @@
   const U = window.RenderUtil;
   const rect = U.rect, frameRect = U.frameRect, fmt = U.fmt;
 
-  // Twelve slots, enough for the eleven distinct item names the game can currently drop.
+  // Twelve slots, one for each of the distinct item names the game can currently drop.
   const COLS = 6, MIN_ROWS = 2;
   const CELL_W = 39, CELL_H = 40, GAP_X = 6, GAP_Y = 4;
   const GRID_X = 28, GRID_Y = 40;

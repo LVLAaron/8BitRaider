@@ -64,9 +64,16 @@
 
   const WEAPON_IDS = ['smg', 'rifle', 'shotgun', 'carbine'];
   // Damage: `impact` when it lands, then `burn` per second to every machine in the fire.
+  // Shock throwables also stun what they hit, and the blast jumps to nearby machines (`chains` hops
+  // of up to `chainRange`, doing `chain` damage each).
   const THROWABLES = {
+    'VOLT GRENADE': {
+      name: 'VOLT GRENADE', kind: 'shock', color: '#5cc8ff', min: 30, max: 45,
+      range: 150, cooldown: 0.6, radius: 38, impact: 85, burn: 32, tick: 0.25, duration: 2.5,
+      stun: 2, chains: 4, chainRange: 80, chain: 50,
+    },
     MOLOTOV: {
-      name: 'MOLOTOV', color: '#ff7a2f', min: 30, max: 45, // loot value
+      name: 'MOLOTOV', kind: 'fire', color: '#ff7a2f', min: 30, max: 45, // loot value
       range: 150, cooldown: 0.6, radius: 34, impact: 100, burn: 40, tick: 0.25, duration: 5,
     },
   };
@@ -76,7 +83,7 @@
   const VAULT = {
     guns: ['carbine', 'shotgun'], fallbackGun: 'rifle',
     loot: ['MACHINE CORE', 'MACHINE CORE', 'ARC ALLOY', 'ARC ALLOY'],
-    throwables: ['MOLOTOV', 'MOLOTOV', 'MOLOTOV'],
+    throwables: ['MOLOTOV', 'MOLOTOV', 'MOLOTOV', 'VOLT GRENADE', 'VOLT GRENADE', 'VOLT GRENADE'],
   };
 
   const FREE_WEAPON = 'smg'; // always in the loadout screen, never lost
@@ -88,6 +95,7 @@
   const GEAR_SLOTS = [
     { id: 'throwable', label: 'THROW', carry: 3, items: [
       { name: 'MOLOTOV', short: 'MOLOTOV', color: '#ff7a2f', desc: 'BURNS ARC MACHINES. THROW WITH [G].' },
+      { name: 'VOLT GRENADE', short: 'VOLT', color: '#5cc8ff', desc: 'LIGHTNING THAT STUNS. THROW WITH [G].' },
     ] },
     { id: 'key', label: 'KEY', carry: 1, items: [
       { name: 'FOUNDRY KEY', short: 'FOUNDRY', color: '#ffd166', desc: 'OPENS ONE VAULT CRATE. FOUND ON EVERY MAP.' },

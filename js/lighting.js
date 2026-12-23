@@ -92,7 +92,7 @@
 
     updateEffects(dt) {
       const r = this.raid;
-      for (const list of [r.flashes, r.rings]) {
+      for (const list of [r.flashes, r.rings, r.bolts]) {
         for (let i = list.length - 1; i >= 0; i--) {
           list[i].life -= dt;
           if (list[i].life <= 0) list.splice(i, 1);
@@ -199,8 +199,9 @@
       }
       for (const b of r.bullets) add(b.x, b.y, 12, b.color, 0.5, 0.35);
       for (const b of r.eBullets) add(b.x, b.y, 16, P.red, 0.7, 0.45);
-      for (const f of r.fires) add(f.x, f.y, 72, P.orange, 0.85 * Math.min(1, f.life) + 0.08 * Math.sin(t * 17 + f.seed), 0.3);
-      for (const m of r.thrown) add(m.x, m.y - m.z, 24, P.gold, 0.6, 0.35);
+      for (const f of r.fires) add(f.x, f.y, 72, f.def.kind === 'shock' ? f.def.color : P.orange, 0.85 * Math.min(1, f.life) + 0.08 * Math.sin(t * 17 + f.seed), 0.3);
+      for (const m of r.thrown) add(m.x, m.y - m.z, 24, m.def.kind === 'shock' ? m.def.color : P.gold, 0.6, 0.35);
+      for (const e of r.enemies) if (e.alive && e.stun > 0) add(e.x, e.y, 28, '#5cc8ff', 0.5 + 0.25 * Math.sin(t * 31 + e.seed), 0.35);
       for (const f of r.flashes) add(f.x, f.y, f.radius, f.color, f.life / f.maxLife, 0.4);
       return out;
     },

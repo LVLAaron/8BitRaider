@@ -80,7 +80,7 @@
     ];
     const right = [
       ['SHIFT', 'SPRINT'], ['SPACE', 'DASH'], ['M', 'MUTE SOUND'],
-      ['F', 'FULLSCREEN'], ['ESC', 'PAUSE'], ['TAB', 'BACKPACK'],
+      ['F', 'FULLSCREEN'], ['ESC', 'PAUSE'], ['TAB', 'BACKPACK'], ['3', 'SWAP THROWABLE'],
     ];
     const keyRow = (x, y, key, label) => {
       const kw = A.keycap(ctx, x, y, key);
@@ -457,6 +457,7 @@
       this.drawRings(ctx, r);
       this.drawPadBeams(ctx, t, r.elevator, r.map);
       this.drawLighting(ctx, r, cx, cy);
+      this.drawBolts(ctx, r); // over the lighting, so lightning stays at full brightness
 
       // Health bars and alert marks stay at full brightness.
       for (const e of r.enemies) if (e.spawnT <= 0) this.drawEnemyMarks(ctx, e, t);
