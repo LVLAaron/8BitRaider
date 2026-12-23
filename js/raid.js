@@ -140,6 +140,7 @@
         if (moving) p.walkPhase += dt * (sprinting ? 17 : 12);
       }
       p.sprinting = sprinting;
+      this.separatePlayer(p.dashTime <= 0);
 
       // Aim at mouse in world space.
       const mwx = this.mouse.x + r.cam.x, mwy = this.mouse.y + r.cam.y;

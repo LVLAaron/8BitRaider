@@ -175,6 +175,39 @@
       }
     },
 
+    /**
+     * Keep every enemy at least bodyGap away from the player. Enemies give way; if one is pinned
+     * against a wall the player is moved instead. With sentinelsBlock, sentinels hold their ground,
+     * so walking into one stops the player while dashing still shoves it aside.
+     */
+    separatePlayer(sentinelsBlock) {
+      const r = this.raid, p = r.player;
+      for (let pass = 0; pass < 6; pass++) {
+        let clear = true;
+        for (const e of r.enemies) {
+          if (!e.alive || e.spawnT > 0) continue;
+          const gap = e.def.bodyGap;
+          const overlap = () => gap - Math.hypot(e.x - p.x, e.y - p.y);
+          if (overlap() <= 0.01) continue;
+          clear = false;
+          let dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
+          if (d < 0.001) { dx = Math.cos(p.angle); dy = Math.sin(p.angle); d = 1; }
+          const ux = dx / d, uy = dy / d;
+          const movePlayer = () => {
+            const o = overlap();
+            if (o > 0.01) this.world.moveCircle(p, -ux * o, -uy * o, p.r);
+          };
+          const moveFoe = () => {
+            const o = overlap();
+            if (o > 0.01) this.nudgeEnemy(e, ux * o, uy * o);
+          };
+          if (sentinelsBlock && e.type === 'sentinel') { movePlayer(); moveFoe(); }
+          else { moveFoe(); movePlayer(); }
+        }
+        if (clear) break;
+      }
+    },
+
     updateEnemies(dt) {
       const r = this.raid, p = r.player, world = this.world;
       const list = r.enemies;
@@ -342,6 +375,9 @@
           this.nudgeEnemy(b, ux * push, uy * push);
         }
       }
+
+      // Last, so nothing above can push an enemy back onto the player.
+      this.separatePlayer(false);
     },
 
     fireEnemyBullet(e, angle, speed, dmg) {

@@ -105,20 +105,21 @@
     ],
   };
 
+  // bodyGap: closest an enemy's centre can get to the player's. touchRange must stay at or above it.
   const ENEMY_DEFS = {
     scrapper: {
       id: 'scrapper', name: 'SCRAPPER', hp: 24, speed: 64, radius: 5, dmg: 9, detect: 102,
-      touchRange: 13, cooldown: 0.82, hover: false, score: 8, color: '#e8752a',
+      bodyGap: 16, touchRange: 16, cooldown: 0.82, hover: false, score: 8, color: '#e8752a',
     },
     wasp: {
       id: 'wasp', name: 'WASP', hp: 30, speed: 52, radius: 5, dmg: 8, detect: 122,
-      keepMin: 46, keepMax: 88, range: 168, cooldown: 1.75, bulletSpeed: 132,
+      bodyGap: 16, keepMin: 46, keepMax: 88, range: 168, cooldown: 1.75, bulletSpeed: 132,
       hover: true, score: 12, color: '#ef4b4b',
     },
     sentinel: {
       id: 'sentinel', name: 'SENTINEL', hp: 95, speed: 34, radius: 9, dmg: 8, detect: 138,
       range: 152, cooldown: 2.1, bulletSpeed: 150, pellets: 3, spread: 0.2,
-      touchRange: 17, meleeDmg: 16, hover: false, score: 28, color: '#c77dff',
+      bodyGap: 21, touchRange: 21, meleeDmg: 16, hover: false, score: 28, color: '#c77dff',
     },
   };
 
