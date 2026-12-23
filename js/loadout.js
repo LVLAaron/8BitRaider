@@ -10,7 +10,7 @@
   const W = D.WEAPONS;
   const IDS = D.WEAPON_IDS;
   const U = window.RenderUtil;
-  const rect = U.rect, frameRect = U.frameRect;
+  const rect = U.rect, frameRect = U.frameRect, clamp = U.clamp, fmt = U.fmt;
 
   const FREE = D.FREE_WEAPON; // always available, never lost, never stored
 
@@ -32,7 +32,74 @@
     /** Weapons for a new raid, fully loaded, one entry (or null) per slot. */
     buildRaidWeapons() {
       this.fixLoadout();
-      return this.save.loadout.map((id) => (id ? { id, mag: W[id].mag, reserve: W[id].reserve } : null));
+      return this.save.loadout.map((id) => (id ? this.raidWeapon(id) : null));
+    },
+
+    /**
+     * A weapon object for a raid, with the mastery tier for its gun folded in. dmgMul and
+     * reloadMul are read by the shooting code; magMax is the upgraded magazine size.
+     */
+    raidWeapon(id, mag, reserve) {
+      const def = W[id], m = D.MASTERY[id], lv = this.masteryLevel(id);
+      const magMax = def.mag + (m ? (m.mag || 0) * lv : 0);
+      return {
+        id,
+        magMax,
+        mag: mag == null ? magMax : mag,
+        reserve: reserve == null ? def.reserve : reserve,
+        dmgMul: 1 + (m ? (m.dmg || 0) * lv : 0),
+        reloadMul: 1 + (m ? (m.reload || 0) * lv : 0),
+      };
+    },
+
+    /* ---------------- mastery ---------------- */
+
+    /** Mastery tier bought for a gun, 0 when none. */
+    masteryLevel(id) {
+      const lv = this.save.mastery ? Math.floor(this.save.mastery[id] || 0) : 0;
+      return Number.isFinite(lv) ? clamp(lv, 0, D.MASTERY_MAX) : 0;
+    },
+
+    /** Base gun stats with the mastery tier applied, for the loadout screen. */
+    weaponStats(id) {
+      const def = W[id], m = D.MASTERY[id], lv = this.masteryLevel(id);
+      const dmg = def.dmg * (1 + (m ? (m.dmg || 0) * lv : 0));
+      const reload = def.reload * (1 + (m ? (m.reload || 0) * lv : 0));
+      return {
+        level: lv,
+        dmg: Math.round(dmg * 10) / 10,
+        mag: def.mag + (m ? (m.mag || 0) * lv : 0),
+        reload: Math.round(reload * 100) / 100,
+      };
+    },
+
+    /** Salvage price of the next mastery tier, or null when the gun is maxed or unknown. */
+    masteryCost(id) {
+      const m = D.MASTERY[id], lv = this.masteryLevel(id);
+      return (m && lv < D.MASTERY_MAX) ? m.costs[lv] : null;
+    },
+
+    buyMastery() {
+      const id = IDS[this.gunIndex];
+      const name = W[id].short;
+      const deny = (text) => {
+        this.overlayMsg = { text, color: P.red, t: 1.8 };
+        this.audio.sfx('deny');
+      };
+      if (!this.ownsWeapon(id)) { deny('EXTRACT WITH THIS WEAPON TO UNLOCK IT'); return; }
+      const cost = this.masteryCost(id);
+      if (cost == null) {
+        this.overlayMsg = { text: name + ' IS ALREADY MASTERED', color: P.faint, t: 1.8 };
+        this.audio.sfx('deny');
+        return;
+      }
+      if (this.save.salvage < cost) { deny('NOT ENOUGH SALVAGE'); return; }
+      const lv = this.masteryLevel(id);
+      this.save.salvage -= cost;
+      this.save.mastery[id] = lv + 1;
+      this.writeSave();
+      this.audio.sfx('buy');
+      this.overlayMsg = { text: name + ' MASTERY LV ' + (lv + 1), color: P.green, t: 2.2 };
     },
 
     /**
@@ -66,6 +133,7 @@
     loadoutKey(code) {
       if (code === 'Escape' || code === 'KeyL') this.closeOverlay();
       else if (code === 'KeyI' || code === 'Tab') { this.audio.sfx('ui_select'); this.openStash(); }
+      else if (code === 'KeyU') this.buyMastery();
       else if (code === 'Digit1' || code === 'Numpad1') this.equipWeapon(0);
       else if (code === 'Digit2' || code === 'Numpad2') this.equipWeapon(1);
       else if (code === 'ArrowUp' || code === 'KeyW') this.selectGun(this.gunIndex - 1);
@@ -113,26 +181,46 @@
       rect(ctx, 28, 35, 264, 1, '#070a12');
 
       for (let i = 0; i < IDS.length; i++) {
-        const id = IDS[i], def = W[id], y = 39 + i * 24;
+        const id = IDS[i], def = W[id], y = 37 + i * 22, st = this.weaponStats(id);
         const have = this.ownsWeapon(id), sel = i === this.gunIndex, slot = lo.indexOf(id);
-        const b = this.addButton('gun' + i, 28, y, 264, 22, () => this.selectGun(i));
-        rect(ctx, 28, y, 264, 22, sel ? '#2a241d' : (b.hover ? '#1f2b42' : '#151d2e'));
-        frameRect(ctx, 28, y, 264, 22, sel ? P.amber : (b.hover ? P.edgeHi : '#2c3a55'));
-        rect(ctx, 30, y + 2, 2, 18, have ? def.rarityColor : P.edge);
-        A.drawWeaponIcon(ctx, 45, y + 11, id, have ? def.rarityColor : '#3a465c');
+        const b = this.addButton('gun' + i, 28, y, 264, 21, () => this.selectGun(i));
+        rect(ctx, 28, y, 264, 21, sel ? '#2a241d' : (b.hover ? '#1f2b42' : '#151d2e'));
+        frameRect(ctx, 28, y, 264, 21, sel ? P.amber : (b.hover ? P.edgeHi : '#2c3a55'));
+        rect(ctx, 30, y + 2, 2, 17, have ? def.rarityColor : P.edge);
+        A.drawWeaponIcon(ctx, 45, y + 10, id, have ? def.rarityColor : '#3a465c');
         F.draw(ctx, def.name, 60, y + 3, { color: have ? def.rarityColor : P.faint, shadow: 1 });
-        F.draw(ctx, def.desc, 60, y + 12, { color: have ? P.dim : P.faint });
-        F.draw(ctx, 'DMG ' + def.dmg + (def.pellets > 1 ? 'X' + def.pellets : '') + ' MAG ' + def.mag, 144, y + 3, {
+        F.draw(ctx, def.desc, 60, y + 11, { color: have ? P.dim : P.faint });
+        // Gun stats with the mastery tier already folded in.
+        F.draw(ctx, 'DMG ' + st.dmg + (def.pellets > 1 ? 'X' + def.pellets : '') + ' MAG ' + st.mag, 144, y + 3, {
           color: have ? P.dim : P.faint,
         });
         F.draw(ctx, id === FREE ? 'FREE' : (have ? 'OWNED ' + this.save.weapons[id] : 'NONE'), 288, y + 3, {
           align: 'right', color: have ? P.bone : P.faint,
         });
-        if (slot >= 0) F.draw(ctx, 'SLOT ' + (slot + 1), 288, y + 12, { align: 'right', color: P.green, shadow: 1 });
+        if (slot >= 0) F.draw(ctx, 'SLOT ' + (slot + 1), 288, y + 11, { align: 'right', color: P.green, shadow: 1 });
       }
 
+      // Mastery strip for the gun under the cursor: pips, tier, current stats, price of the next tier.
+      const selId = IDS[this.gunIndex], selDef = W[selId], selHave = this.ownsWeapon(selId);
+      const selSt = this.weaponStats(selId), cost = this.masteryCost(selId);
+      const maxed = cost == null, afford = !maxed && this.save.salvage >= cost;
+      const sy = 127, sb = this.addButton('loMastery', 28, sy, 264, 15, () => this.buyMastery(), !selHave || maxed);
+      rect(ctx, 28, sy, 264, 15, sb.hover ? '#1f2b42' : '#151d2e');
+      frameRect(ctx, 28, sy, 264, 15, sb.hover ? P.amber : '#2c3a55');
+      rect(ctx, 30, sy + 2, 2, 11, selHave ? selDef.rarityColor : P.edge);
+      F.draw(ctx, 'MASTERY', 37, sy + 4, { color: P.dim });
+      for (let k = 0; k < D.MASTERY_MAX; k++) {
+        const px = 85 + k * 7, py = sy + 5;
+        rect(ctx, px, py, 5, 5, '#05070d');
+        rect(ctx, px + 1, py + 1, 3, 3, k < selSt.level ? (selHave ? selDef.rarityColor : P.faint) : '#222c40');
+      }
+      F.draw(ctx, 'RLD ' + selSt.reload, 128, sy + 4, { color: selHave ? P.dim : P.faint });
+      if (!selHave) F.draw(ctx, 'LOCKED', 288, sy + 4, { align: 'right', color: P.faint });
+      else if (maxed) F.draw(ctx, 'MASTERED', 288, sy + 4, { align: 'right', color: P.green, shadow: 1 });
+      else F.draw(ctx, 'NEXT ' + fmt(cost) + ' [U]', 288, sy + 4, { align: 'right', color: afford ? P.gold : P.red, shadow: 1 });
+
       const m = this.overlayMsg;
-      F.draw(ctx, m ? m.text : 'GUNS YOU TAKE IN ARE LOST IF YOU DIE', 160, 140, {
+      F.draw(ctx, m ? m.text : 'GUNS YOU TAKE IN ARE LOST IF YOU DIE', 160, 145, {
         align: 'center', color: m ? m.color : P.dim, shadow: 1,
       });
 

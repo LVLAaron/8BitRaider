@@ -17,6 +17,7 @@
       upgrades: { plating: 0, tuning: 0, scavenger: 0 },
       stash: {}, // item name -> { color, count, total }
       weapons: {}, // weapon id -> how many are owned (the free weapon is never stored)
+      mastery: {}, // weapon id -> mastery tier bought for it (0 is left out)
       loadout: [D.FREE_WEAPON, null],
     };
   }
@@ -84,6 +85,10 @@
           for (const id of D.WEAPON_IDS) {
             const n = o.weapons ? Math.floor(o.weapons[id]) : 0;
             if (id !== D.FREE_WEAPON && Number.isFinite(n) && n > 0) s.weapons[id] = n;
+          }
+          for (const id of D.WEAPON_IDS) {
+            const lv = o.mastery ? Math.floor(o.mastery[id]) : 0;
+            if (Number.isFinite(lv) && lv > 0) s.mastery[id] = clamp(lv, 0, D.MASTERY_MAX);
           }
           if (Array.isArray(o.loadout)) {
             // Ownership is checked by fixLoadout() when a raid is built.
