@@ -1,25 +1,36 @@
-/* 8-Bit Raider — pixel art sprites & UI helpers (all drawn at 320x180 logical resolution) */
+/* 8-Bit Raider — pixel art sprites & UI helpers (drawn in 320x180 logical units and refined by HiRes) */
 (function () {
   'use strict';
 
   const F = window.Font;
   const P = window.GameData.PAL;
+  const { snap, sprite } = window.HiRes;
+  const TAU = Math.PI * 2;
 
   function R(ctx, x, y, w, h, col) {
     ctx.fillStyle = col;
     ctx.fillRect(x, y, w, h);
   }
 
+  /** Filled box with its corner pixels trimmed. */
+  function box(ctx, x, y, w, h, col) {
+    ctx.fillStyle = col;
+    ctx.fillRect(x + 0.5, y, w - 1, 0.5);
+    ctx.fillRect(x, y + 0.5, w, h - 1);
+    ctx.fillRect(x + 0.5, y + h - 0.5, w - 1, 0.5);
+  }
+
   function shadow(ctx, sx, sy, rx, ry, alpha) {
     ctx.fillStyle = 'rgba(4,6,12,' + (alpha == null ? 0.4 : alpha) + ')';
-    ctx.fillRect(sx - rx + 1, sy - ry, rx * 2 - 2, ry * 2);
-    ctx.fillRect(sx - rx, sy - ry + 1, rx * 2, ry * 2 - 2);
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, rx, ry, 0, 0, TAU);
+    ctx.fill();
   }
 
   /* ---------------- Player ---------------- */
 
   function drawPlayer(ctx, sx, sy, p, t) {
-    const gx = Math.round(sx), gy = Math.round(sy);
+    const gx = snap(sx), gy = snap(sy);
     shadow(ctx, gx, gy + 4, 6, 3, 0.42);
     const moving = p.moving;
     const stride = moving ? Math.sin(p.walkPhase) * 2 : 0;
@@ -32,74 +43,79 @@
     for (const side of [-1, 1]) {
       const off = side === -1 ? stride : -stride;
       const yy = side === -1 ? -4 : 1;
-      R(ctx, -5 + off, yy, 4, 3, '#090c15');
-      R(ctx, -4 + off, yy + (side === -1 ? 0 : 1), 3, 2, '#2d3a4e');
-      R(ctx, -1 + off, yy + (side === -1 ? 0 : 1), 2, 2, '#546780');
+      sprite(ctx, 'leg' + side, off, yy, -6, -1, 9, 5, (c) => {
+        const in1 = side === -1 ? 0 : 1;
+        R(c, -5, 0, 4, 3, '#090c15');
+        R(c, -4, in1, 3, 2, '#2d3a4e');
+        R(c, -1, in1, 2, 2, '#546780');
+      });
     }
 
-    // Backpack
-    R(ctx, -8, -4, 4, 8, '#090c15');
-    R(ctx, -7, -3, 2, 6, '#1d6c69');
-    R(ctx, -7, -3, 1, 4, '#3fd0c9');
-    R(ctx, -6, 2, 1, 1, '#f6a43a');
-
-    // Torso
-    R(ctx, -4, -5, 8, 10, '#090c15');
-    R(ctx, -3, -4, 6, 8, '#c55f26');
-    R(ctx, -3, -4, 4, 2, '#f09a3e');
-    R(ctx, -3, 3, 6, 1, '#7b3219');
-    R(ctx, -3, 1, 1, 2, '#8f4220');
-    R(ctx, -2, -1, 2, 2, '#e8d9c2');
-
-    // Shoulder pads
-    R(ctx, -1, -6, 3, 2, '#090c15');
-    R(ctx, 0, -5, 2, 1, '#8fa1b6');
-    R(ctx, -1, 4, 3, 2, '#090c15');
-    R(ctx, 0, 5, 2, 1, '#667890');
-
-    // Arm
-    R(ctx, 1, 1, 4, 3, '#090c15');
-    R(ctx, 2, 1, 3, 2, '#a94c20');
-    R(ctx, 2, 1, 2, 1, '#e88b38');
-
-    // Gun
     const wid = p.weaponId || 'smg';
-    if (wid === 'rifle') {
-      R(ctx, 3, -1, 14, 3, '#090c15');
-      R(ctx, 4, 0, 12, 1, '#7f90a7');
-      R(ctx, 4, 0, 8, 1, '#cfdaea');
-      R(ctx, 6, -2, 4, 2, '#090c15');
-      R(ctx, 7, -2, 2, 1, '#3fd0c9');
-      R(ctx, 15, 0, 2, 1, '#f4f1de');
-    } else if (wid === 'shotgun') {
-      R(ctx, 3, -2, 10, 5, '#090c15');
-      R(ctx, 4, -1, 8, 1, '#aab9cb');
-      R(ctx, 4, 1, 8, 1, '#75869c');
-      R(ctx, 6, 2, 3, 1, '#e8752a');
-      R(ctx, 11, -1, 2, 3, '#334054');
-    } else if (wid === 'carbine') {
-      R(ctx, 3, -1, 11, 3, '#090c15');
-      R(ctx, 4, 0, 9, 1, '#8d9db5');
-      R(ctx, 5, 0, 2, 1, '#6ee7ff');
-      R(ctx, 9, 0, 2, 1, '#c77dff');
-      R(ctx, 13, 0, 2, 1, '#f4f1de');
-    } else {
-      R(ctx, 3, -1, 9, 3, '#090c15');
-      R(ctx, 4, 0, 7, 1, '#9aa9be');
-      R(ctx, 4, 0, 4, 1, '#dbe5f0');
-      R(ctx, 6, 1, 2, 2, '#2a3444');
-      R(ctx, 11, 0, 2, 1, '#f4f1de');
-    }
+    sprite(ctx, 'player' + wid, 0, 0, -9, -8, 28, 16, (ctx) => {
+      // Backpack
+      R(ctx, -8, -4, 4, 8, '#090c15');
+      R(ctx, -7, -3, 2, 6, '#1d6c69');
+      R(ctx, -7, -3, 1, 4, '#3fd0c9');
+      R(ctx, -6, 2, 1, 1, '#f6a43a');
 
-    // Helmet
-    R(ctx, 0, -4, 6, 8, '#090c15');
-    R(ctx, 1, -3, 4, 6, '#e9e4d2');
-    R(ctx, 1, -3, 3, 1, '#fffbe9');
-    R(ctx, 1, 2, 4, 1, '#b8b09d');
-    R(ctx, 0, -2, 1, 4, '#b55522');
-    R(ctx, 3, -1, 2, 2, '#237f84');
-    R(ctx, 4, -1, 1, 1, '#9df6ee');
-    R(ctx, 5, 0, 1, 1, '#3fd0c9');
+      // Torso
+      R(ctx, -4, -5, 8, 10, '#090c15');
+      R(ctx, -3, -4, 6, 8, '#c55f26');
+      R(ctx, -3, -4, 4, 2, '#f09a3e');
+      R(ctx, -3, 3, 6, 1, '#7b3219');
+      R(ctx, -3, 1, 1, 2, '#8f4220');
+      R(ctx, -2, -1, 2, 2, '#e8d9c2');
+
+      // Shoulder pads
+      R(ctx, -1, -6, 3, 2, '#090c15');
+      R(ctx, 0, -5, 2, 1, '#8fa1b6');
+      R(ctx, -1, 4, 3, 2, '#090c15');
+      R(ctx, 0, 5, 2, 1, '#667890');
+
+      // Arm
+      R(ctx, 1, 1, 4, 3, '#090c15');
+      R(ctx, 2, 1, 3, 2, '#a94c20');
+      R(ctx, 2, 1, 2, 1, '#e88b38');
+
+      // Gun
+      if (wid === 'rifle') {
+        R(ctx, 3, -1, 14, 3, '#090c15');
+        R(ctx, 4, 0, 12, 1, '#7f90a7');
+        R(ctx, 4, 0, 8, 1, '#cfdaea');
+        R(ctx, 6, -2, 4, 2, '#090c15');
+        R(ctx, 7, -2, 2, 1, '#3fd0c9');
+        R(ctx, 15, 0, 2, 1, '#f4f1de');
+      } else if (wid === 'shotgun') {
+        R(ctx, 3, -2, 10, 5, '#090c15');
+        R(ctx, 4, -1, 8, 1, '#aab9cb');
+        R(ctx, 4, 1, 8, 1, '#75869c');
+        R(ctx, 6, 2, 3, 1, '#e8752a');
+        R(ctx, 11, -1, 2, 3, '#334054');
+      } else if (wid === 'carbine') {
+        R(ctx, 3, -1, 11, 3, '#090c15');
+        R(ctx, 4, 0, 9, 1, '#8d9db5');
+        R(ctx, 5, 0, 2, 1, '#6ee7ff');
+        R(ctx, 9, 0, 2, 1, '#c77dff');
+        R(ctx, 13, 0, 2, 1, '#f4f1de');
+      } else {
+        R(ctx, 3, -1, 9, 3, '#090c15');
+        R(ctx, 4, 0, 7, 1, '#9aa9be');
+        R(ctx, 4, 0, 4, 1, '#dbe5f0');
+        R(ctx, 6, 1, 2, 2, '#2a3444');
+        R(ctx, 11, 0, 2, 1, '#f4f1de');
+      }
+
+      // Helmet
+      R(ctx, 0, -4, 6, 8, '#090c15');
+      R(ctx, 1, -3, 4, 6, '#e9e4d2');
+      R(ctx, 1, -3, 3, 1, '#fffbe9');
+      R(ctx, 1, 2, 4, 1, '#b8b09d');
+      R(ctx, 0, -2, 1, 4, '#b55522');
+      R(ctx, 3, -1, 2, 2, '#237f84');
+      R(ctx, 4, -1, 1, 1, '#9df6ee');
+      R(ctx, 5, 0, 1, 1, '#3fd0c9');
+    });
 
     ctx.restore();
   }
@@ -107,7 +123,7 @@
   /* ---------------- Scrapper ---------------- */
 
   function drawScrapper(ctx, sx, sy, p, t) {
-    const gx = Math.round(sx), gy = Math.round(sy);
+    const gx = snap(sx), gy = snap(sy);
     shadow(ctx, gx, gy + 3, 7, 3, 0.4);
     ctx.save();
     ctx.translate(gx, gy);
@@ -127,39 +143,44 @@
         const lx = i === 0 ? -4 : 1;
         const lift = Math.sin((p.walkPhase || 0) + i * 2.1 + (side > 0 ? 1.4 : 0)) * 1.5;
         const ly = side < 0 ? -8 : 5;
-        R(ctx, lx + lift, ly, 3, 4, '#090c15');
-        R(ctx, lx + 1 + lift, ly + (side < 0 ? 0 : 1), 1, 2, '#8392a6');
+        sprite(ctx, 'scleg' + side, lx + lift, ly, -1, -1, 5, 6, (c) => {
+          R(c, 0, 0, 3, 4, '#090c15');
+          R(c, 1, side < 0 ? 0 : 1, 1, 2, '#8392a6');
+        });
       }
     }
 
-    // Body outline
-    R(ctx, -7, -4, 12, 8, '#090c15');
-    R(ctx, -6, -5, 10, 10, '#090c15');
-    R(ctx, -5, -6, 8, 12, '#090c15');
-    R(ctx, -6, -4, 10, 8, body);
-    R(ctx, -5, -5, 8, 10, body);
-    R(ctx, -5, -5, 7, 2, hi);
-    R(ctx, -5, -5, 2, 5, hi);
-    R(ctx, -4, 3, 8, 2, lo);
-    R(ctx, 1, -5, 2, 10, stripe);
-    R(ctx, 1, -2, 2, 2, lo);
-    R(ctx, -4, -1, 3, 2, lo);
+    const biteL = Math.round(Math.sin(t * 4)), biteR = Math.round(Math.sin(t * 4 + 2));
+    sprite(ctx, 'scrapper' + white + biteL + biteR, 0, 0, -8, -9, 20, 18, (ctx) => {
+      // Body outline
+      R(ctx, -7, -4, 12, 8, '#090c15');
+      R(ctx, -6, -5, 10, 10, '#090c15');
+      R(ctx, -5, -6, 8, 12, '#090c15');
+      R(ctx, -6, -4, 10, 8, body);
+      R(ctx, -5, -5, 8, 10, body);
+      R(ctx, -5, -5, 7, 2, hi);
+      R(ctx, -5, -5, 2, 5, hi);
+      R(ctx, -4, 3, 8, 2, lo);
+      R(ctx, 1, -5, 2, 10, stripe);
+      R(ctx, 1, -2, 2, 2, lo);
+      R(ctx, -4, -1, 3, 2, lo);
 
-    // Pincers
-    for (const side of [-1, 1]) {
-      const py = side < 0 ? -7 : 3;
-      const snap = Math.round(Math.sin(t * 4 + (side < 0 ? 0 : 2)) * 1);
-      R(ctx, 3, py + 2, 4, 4, '#090c15');
-      R(ctx, 4, py + 3, 5, 2, side < 0 ? hi : body);
-      R(ctx, 8, py + 2 + snap, 3, 2, '#090c15');
-      R(ctx, 8, py + 3 + snap, 2, 1, side < 0 ? stripe : lo);
-      R(ctx, 7, py + (side < 0 ? 5 : 0), 2, 2, '#090c15');
-    }
+      // Pincers
+      for (const side of [-1, 1]) {
+        const py = side < 0 ? -7 : 3;
+        const bite = side < 0 ? biteL : biteR;
+        R(ctx, 3, py + 2, 4, 4, '#090c15');
+        R(ctx, 4, py + 3, 5, 2, side < 0 ? hi : body);
+        R(ctx, 8, py + 2 + bite, 3, 2, '#090c15');
+        R(ctx, 8, py + 3 + bite, 2, 1, side < 0 ? stripe : lo);
+        R(ctx, 7, py + (side < 0 ? 5 : 0), 2, 2, '#090c15');
+      }
 
-    // Eye
-    R(ctx, 2, -2, 4, 4, '#090c15');
-    R(ctx, 3, -1, 2, 2, core);
-    R(ctx, 3, -1, 1, 1, white ? '#ffffff' : '#ffd166');
+      // Eye
+      R(ctx, 2, -2, 4, 4, '#090c15');
+      R(ctx, 3, -1, 2, 2, core);
+      R(ctx, 3, -1, 1, 1, white ? '#ffffff' : '#ffd166');
+    });
 
     ctx.restore();
   }
@@ -167,7 +188,7 @@
   /* ---------------- Wasp ---------------- */
 
   function drawWaspBody(ctx, sx, sy, p, t, ghost) {
-    const gx = Math.round(sx), gy = Math.round(sy);
+    const gx = snap(sx), gy = snap(sy);
     if (!ghost) shadow(ctx, gx + 2, gy + 7, 6, 2, 0.28);
     ctx.save();
     ctx.translate(gx, gy);
@@ -180,39 +201,42 @@
     const lo = white ? '#ead9cb' : '#28313e';
     const rotor = 3 + Math.round(Math.sin(t * 46 + (p.seed || 0)) * 2);
 
-    // Rotor blades (perpendicular to facing)
-    R(ctx, -rotor - 2, -8, rotor * 2 + 4, 1, 'rgba(160,180,205,0.55)');
-    R(ctx, -1, -8, 2, 1, '#0b0e17');
-    R(ctx, -rotor - 2, 7, rotor * 2 + 4, 1, 'rgba(160,180,205,0.55)');
-    R(ctx, -1, 7, 2, 1, '#0b0e17');
-    R(ctx, 0, -7, 1, 2, '#384556');
-    R(ctx, 0, 5, 1, 2, '#384556');
+    sprite(ctx, 'wasp' + white + rotor, 0, 0, -9, -9, 20, 18, (ctx) => {
+      // Rotor blades (perpendicular to facing)
+      R(ctx, -rotor - 2, -8, rotor * 2 + 4, 1, 'rgba(160,180,205,0.55)');
+      R(ctx, -1, -8, 2, 1, '#0b0e17');
+      R(ctx, -rotor - 2, 7, rotor * 2 + 4, 1, 'rgba(160,180,205,0.55)');
+      R(ctx, -1, 7, 2, 1, '#0b0e17');
+      R(ctx, 0, -7, 1, 2, '#384556');
+      R(ctx, 0, 5, 1, 2, '#384556');
 
-    // Body
-    R(ctx, -6, -3, 10, 6, '#090c15');
-    R(ctx, -5, -4, 8, 8, '#090c15');
-    R(ctx, -4, -3, 7, 6, body);
-    R(ctx, -3, -4, 5, 8, body);
-    R(ctx, -3, -4, 5, 2, hi);
-    R(ctx, -4, 2, 6, 1, lo);
-    R(ctx, -4, -1, 2, 2, white ? '#fff' : '#e8752a');
+      // Body
+      R(ctx, -6, -3, 10, 6, '#090c15');
+      R(ctx, -5, -4, 8, 8, '#090c15');
+      R(ctx, -4, -3, 7, 6, body);
+      R(ctx, -3, -4, 5, 8, body);
+      R(ctx, -3, -4, 5, 2, hi);
+      R(ctx, -4, 2, 6, 1, lo);
+      R(ctx, -4, -1, 2, 2, white ? '#fff' : '#e8752a');
 
-    // Stinger / gun
-    R(ctx, 3, -1, 5, 2, '#090c15');
-    R(ctx, 4, -1, 3, 1, '#93a3b8');
-    R(ctx, 8, -1, 2, 1, '#f6a43a');
+      // Stinger / gun
+      R(ctx, 3, -1, 5, 2, '#090c15');
+      R(ctx, 4, -1, 3, 1, '#93a3b8');
+      R(ctx, 8, -1, 2, 1, '#f6a43a');
 
-    // Eye
-    R(ctx, 1, -2, 4, 4, '#090c15');
-    R(ctx, 2, -1, 2, 2, white ? '#ffffff' : '#ef4b4b');
-    R(ctx, 2, -1, 1, 1, '#ffd166');
+      // Eye
+      R(ctx, 1, -2, 4, 4, '#090c15');
+      R(ctx, 2, -1, 2, 2, white ? '#ffffff' : '#ef4b4b');
+      R(ctx, 2, -1, 1, 1, '#ffd166');
+    });
+
     ctx.restore();
   }
 
   /* ---------------- Sentinel ---------------- */
 
   function drawSentinel(ctx, sx, sy, p, t) {
-    const gx = Math.round(sx), gy = Math.round(sy);
+    const gx = snap(sx), gy = snap(sy);
     shadow(ctx, gx, gy + 5, 11, 5, 0.45);
     const hurt = p.hurt > 0;
     const white = hurt && Math.floor(t * 30) % 2 === 0;
@@ -231,48 +255,54 @@
       for (let i = -1; i <= 1; i += 2) {
         const fx = i * 5 + stomp * i * 1.5;
         const fy = side < 0 ? -12 : 8;
-        R(ctx, fx - 3, fy, 6, 4, '#090c15');
-        R(ctx, fx - 2, fy + (side < 0 ? 1 : 0), 4, 2, '#3a4658');
-        R(ctx, fx - 1, fy + (side < 0 ? 1 : 0), 2, 1, hi);
+        sprite(ctx, 'foot' + side + white, fx, fy, -4, -1, 8, 6, (c) => {
+          R(c, -3, 0, 6, 4, '#090c15');
+          R(c, -2, side < 0 ? 1 : 0, 4, 2, '#3a4658');
+          R(c, -1, side < 0 ? 1 : 0, 2, 1, hi);
+        });
       }
     }
 
-    // Hull outline
-    R(ctx, -10, -5, 20, 10, '#090c15');
-    R(ctx, -7, -8, 14, 16, '#090c15');
-    R(ctx, -5, -10, 10, 20, '#090c15');
-    R(ctx, -9, -4, 18, 8, hull);
-    R(ctx, -6, -7, 12, 14, hull);
-    R(ctx, -4, -9, 8, 18, hull);
-    R(ctx, -8, -4, 16, 2, hi);
-    R(ctx, -5, -7, 10, 2, hi);
-    R(ctx, -5, -8, 2, 8, hi);
-    R(ctx, -7, 4, 14, 2, lo);
-    R(ctx, -4, 6, 8, 2, lo);
-    R(ctx, 4, -4, 2, 7, lo);
-    // hazard chevrons on the sides
-    R(ctx, -9, -1, 2, 3, hazard);
-    R(ctx, -6, 5, 3, 2, hazard);
-    R(ctx, 5, -7, 2, 2, hazard);
-    // armor rivets
-    R(ctx, -7, -3, 1, 1, hi); R(ctx, -7, 2, 1, 1, lo);
-    R(ctx, 6, 2, 1, 1, hi);
+    sprite(ctx, 'hull' + white, 0, 0, -11, -11, 22, 22, (ctx) => {
+      // Hull outline
+      R(ctx, -10, -5, 20, 10, '#090c15');
+      R(ctx, -7, -8, 14, 16, '#090c15');
+      R(ctx, -5, -10, 10, 20, '#090c15');
+      R(ctx, -9, -4, 18, 8, hull);
+      R(ctx, -6, -7, 12, 14, hull);
+      R(ctx, -4, -9, 8, 18, hull);
+      R(ctx, -8, -4, 16, 2, hi);
+      R(ctx, -5, -7, 10, 2, hi);
+      R(ctx, -5, -8, 2, 8, hi);
+      R(ctx, -7, 4, 14, 2, lo);
+      R(ctx, -4, 6, 8, 2, lo);
+      R(ctx, 4, -4, 2, 7, lo);
+      // hazard chevrons on the sides
+      R(ctx, -9, -1, 2, 3, hazard);
+      R(ctx, -6, 5, 3, 2, hazard);
+      R(ctx, 5, -7, 2, 2, hazard);
+      // armor rivets
+      R(ctx, -7, -3, 1, 1, hi); R(ctx, -7, 2, 1, 1, lo);
+      R(ctx, 6, 2, 1, 1, hi);
+    });
 
     // Turret aims independently
     ctx.save();
     ctx.rotate((p.aimAngle || 0) - (p.angle || 0));
-    R(ctx, -5, -5, 10, 10, '#090c15');
-    R(ctx, -4, -4, 8, 8, white ? '#fff6e8' : '#627286');
-    R(ctx, -3, -4, 6, 2, hi);
-    R(ctx, -4, 2, 7, 2, lo);
-    R(ctx, -3, -1, 2, 2, white ? '#ffffff' : '#f6a43a');
-    // heavy cannon
-    R(ctx, 2, -3, 13, 6, '#090c15');
-    R(ctx, 3, -2, 11, 2, white ? '#ffffff' : '#8b9db4');
-    R(ctx, 3, 0, 10, 1, lo);
-    R(ctx, 4, -2, 6, 1, hi);
-    R(ctx, 12, -2, 3, 4, '#2a3342');
-    R(ctx, 13, -1, 1, 2, '#0b0e17');
+    sprite(ctx, 'turret' + white, 0, 0, -6, -6, 23, 12, (ctx) => {
+      R(ctx, -5, -5, 10, 10, '#090c15');
+      R(ctx, -4, -4, 8, 8, white ? '#fff6e8' : '#627286');
+      R(ctx, -3, -4, 6, 2, hi);
+      R(ctx, -4, 2, 7, 2, lo);
+      R(ctx, -3, -1, 2, 2, white ? '#ffffff' : '#f6a43a');
+      // heavy cannon
+      R(ctx, 2, -3, 13, 6, '#090c15');
+      R(ctx, 3, -2, 11, 2, white ? '#ffffff' : '#8b9db4');
+      R(ctx, 3, 0, 10, 1, lo);
+      R(ctx, 4, -2, 6, 1, hi);
+      R(ctx, 12, -2, 3, 4, '#2a3342');
+      R(ctx, 13, -1, 1, 2, '#0b0e17');
+    });
     ctx.restore();
 
     ctx.restore();
@@ -285,22 +315,30 @@
     ctx.fillStyle = b.color || '#ffe08a';
     const len = b.pierce > 0 ? 6 : 4;
     const nx = b.vx / (Math.hypot(b.vx, b.vy) || 1), ny = b.vy / (Math.hypot(b.vx, b.vy) || 1);
+    ctx.translate(x, y);
+    ctx.rotate(Math.atan2(ny, nx));
     ctx.globalAlpha = 0.35;
-    ctx.fillRect(Math.round(x - nx * (len + 2)) - 1, Math.round(y - ny * (len + 2)) - 1, 3, 3);
+    ctx.fillRect(-len - 4, -1.5, len + 4, 3);
     ctx.globalAlpha = 1;
-    ctx.fillRect(Math.round(x - nx * len), Math.round(y - ny * len), 2, 2);
+    ctx.fillRect(-len, -1, len, 2);
     ctx.fillStyle = '#fffbe8';
-    ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+    ctx.fillRect(-1.5, -0.5, 2.5, 1);
     ctx.restore();
   }
 
   function drawEnemyBullet(ctx, x, y, t, seed) {
-    const px = Math.round(x), py = Math.round(y);
+    const px = snap(x), py = snap(y);
     const flick = Math.floor(t * 16 + (seed || 0)) % 3;
-    R(ctx, px - 2, py - 2, 5, 5, 'rgba(239,75,75,0.28)');
-    R(ctx, px - 1, py - 1, 3, 3, '#ef4b4b');
-    R(ctx, px - 1, py - 1, 2, 2, '#ffb347');
-    R(ctx, px, py, 1, 1, flick === 0 ? '#fffbe8' : '#ffd166');
+    const dot = (dx, rad, col) => {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(px + dx, py + dx, rad, 0, TAU);
+      ctx.fill();
+    };
+    dot(0, 3, 'rgba(239,75,75,0.28)');
+    dot(0, 1.9, '#ef4b4b');
+    dot(-0.4, 1.2, '#ffb347');
+    dot(-0.2, 0.6, flick === 0 ? '#fffbe8' : '#ffd166');
   }
 
   /* ---------------- Crates / pickups ---------------- */
@@ -312,96 +350,99 @@
   };
 
   function drawCrate(ctx, sx, sy, crate, t) {
-    const gx = Math.round(sx), gy = Math.round(sy);
+    const gx = snap(sx), gy = snap(sy);
     const weapon = crate.kind === 'weapon';
     const st = weapon
       ? { body: '#1d4855', lid: '#2b6e7d', hi: '#6ad6cf', band: '#0e262e', latch: '#ffd166', trim: '#9fe9e2' }
       : CRATE_STYLES[crate.tier] || CRATE_STYLES[1];
     shadow(ctx, gx, gy + 6, 7, 2, 0.38);
 
-    if (crate.opened) {
-      // Open crate: lid flipped back, dark interior
-      R(ctx, gx - 7, gy - 7, 14, 5, '#090c15');
-      R(ctx, gx - 6, gy - 6, 12, 3, '#2c3544');
-      R(ctx, gx - 5, gy - 7, 10, 1, st.lid);
-      R(ctx, gx - 7, gy - 2, 14, 8, '#090c15');
-      R(ctx, gx - 6, gy - 1, 12, 6, st.body);
-      R(ctx, gx - 6, gy - 1, 12, 2, '#11161f');
-      R(ctx, gx - 6, gy + 4, 12, 1, st.band);
-      R(ctx, gx - 7, gy - 2, 2, 8, st.band);
-      R(ctx, gx + 5, gy - 2, 2, 8, st.band);
-      R(ctx, gx - 2, gy + 2, 4, 2, st.latch);
-    } else {
-      // Closed crate
-      R(ctx, gx - 7, gy - 6, 14, 12, '#090c15');
-      R(ctx, gx - 6, gy - 5, 12, 10, st.body);
-      R(ctx, gx - 6, gy - 5, 12, 4, st.lid);
-      R(ctx, gx - 6, gy - 5, 12, 1, st.hi);
-      R(ctx, gx - 5, gy - 4, 4, 1, st.hi);
-      R(ctx, gx - 6, gy - 1, 12, 1, '#141a24');
-      // corner bands / trim
-      R(ctx, gx - 6, gy - 5, 2, 10, st.trim);
-      R(ctx, gx + 4, gy - 5, 2, 10, st.trim);
-      R(ctx, gx - 7, gy + 3, 2, 3, st.band);
-      R(ctx, gx + 5, gy + 3, 2, 3, st.band);
-      // latch
-      R(ctx, gx - 2, gy - 2, 4, 4, '#090c15');
-      R(ctx, gx - 1, gy - 1, 2, 2, st.latch);
-      if (weapon) {
-        // little gun glyph on the lid
-        R(ctx, gx - 3, gy - 4, 7, 2, '#d7f4ef');
-        R(ctx, gx + 3, gy - 4, 2, 1, '#ffd166');
-        R(ctx, gx - 1, gy - 2, 2, 1, '#9fe9e2');
+    const look = 'crate' + (weapon ? 'w' : crate.tier) + (crate.opened ? 'o' : '');
+    sprite(ctx, look, gx, gy, -8, -8, 16, 15, (ctx, gx, gy) => {
+      if (crate.opened) {
+        // Open crate: lid flipped back, dark interior
+        R(ctx, gx - 7, gy - 7, 14, 5, '#090c15');
+        R(ctx, gx - 6, gy - 6, 12, 3, '#2c3544');
+        R(ctx, gx - 5, gy - 7, 10, 1, st.lid);
+        R(ctx, gx - 7, gy - 2, 14, 8, '#090c15');
+        R(ctx, gx - 6, gy - 1, 12, 6, st.body);
+        R(ctx, gx - 6, gy - 1, 12, 2, '#11161f');
+        R(ctx, gx - 6, gy + 4, 12, 1, st.band);
+        R(ctx, gx - 7, gy - 2, 2, 8, st.band);
+        R(ctx, gx + 5, gy - 2, 2, 8, st.band);
+        R(ctx, gx - 2, gy + 2, 4, 2, st.latch);
       } else {
-        // tier pips
-        for (let i = 0; i < crate.tier; i++) {
-          R(ctx, gx - 1 + i * 3 - (crate.tier - 1), gy - 3, 2, 1, st.latch);
+        // Closed crate
+        R(ctx, gx - 7, gy - 6, 14, 12, '#090c15');
+        R(ctx, gx - 6, gy - 5, 12, 10, st.body);
+        R(ctx, gx - 6, gy - 5, 12, 4, st.lid);
+        R(ctx, gx - 6, gy - 5, 12, 1, st.hi);
+        R(ctx, gx - 5, gy - 4, 4, 1, st.hi);
+        R(ctx, gx - 6, gy - 1, 12, 1, '#141a24');
+        // corner bands / trim
+        R(ctx, gx - 6, gy - 5, 2, 10, st.trim);
+        R(ctx, gx + 4, gy - 5, 2, 10, st.trim);
+        R(ctx, gx - 7, gy + 3, 2, 3, st.band);
+        R(ctx, gx + 5, gy + 3, 2, 3, st.band);
+        // latch
+        R(ctx, gx - 2, gy - 2, 4, 4, '#090c15');
+        R(ctx, gx - 1, gy - 1, 2, 2, st.latch);
+        if (weapon) {
+          // little gun glyph on the lid
+          R(ctx, gx - 3, gy - 4, 7, 2, '#d7f4ef');
+          R(ctx, gx + 3, gy - 4, 2, 1, '#ffd166');
+          R(ctx, gx - 1, gy - 2, 2, 1, '#9fe9e2');
+        } else {
+          // tier pips
+          for (let i = 0; i < crate.tier; i++) {
+            R(ctx, gx - 1 + i * 3 - (crate.tier - 1), gy - 3, 2, 1, st.latch);
+          }
         }
       }
-      // glint pixel that travels across the lid
-      const glint = Math.floor(t * 2 + (crate.x || 0)) % 7;
-      if (glint < 4) R(ctx, gx - 4 + glint, gy - 5, 1, 1, 'rgba(255,255,255,0.7)');
-    }
+    });
+    // glint that travels across the lid
+    const glint = (t * 2 + (crate.x || 0)) % 7;
+    if (!crate.opened && glint < 4) R(ctx, gx - 4 + snap(glint), gy - 5, 1, 1, 'rgba(255,255,255,0.7)');
   }
 
   function drawWeaponIcon(ctx, cx, cy, wid, color) {
-    const x = Math.round(cx), y = Math.round(cy);
     const dark = '#090c15';
-    const metal = '#aab8cb';
-    if (wid === 'rifle') {
-      R(ctx, x - 9, y - 2, 19, 4, dark);
-      R(ctx, x - 8, y - 1, 16, 2, color);
-      R(ctx, x - 8, y - 1, 10, 1, '#eef7e9');
-      R(ctx, x - 3, y - 3, 5, 2, dark);
-      R(ctx, x - 2, y - 3, 3, 1, '#3fd0c9');
-      R(ctx, x + 8, y - 1, 2, 1, '#ffffff');
-      R(ctx, x - 1, y + 1, 2, 2, dark);
-    } else if (wid === 'shotgun') {
-      R(ctx, x - 8, y - 3, 16, 6, dark);
-      R(ctx, x - 7, y - 2, 13, 2, color);
-      R(ctx, x - 7, y + 1, 12, 1, '#71849b');
-      R(ctx, x - 7, y - 2, 8, 1, '#e8f7ff');
-      R(ctx, x - 4, y + 2, 4, 1, '#ffd166');
-      R(ctx, x + 6, y - 2, 2, 4, '#3e4c60');
-    } else if (wid === 'carbine') {
-      R(ctx, x - 8, y - 2, 17, 4, dark);
-      R(ctx, x - 7, y - 1, 14, 2, color);
-      R(ctx, x - 6, y - 1, 5, 1, '#f3dcff');
-      R(ctx, x + 1, y - 1, 3, 1, '#6ee7ff');
-      R(ctx, x + 6, y - 1, 2, 1, '#ffffff');
-      R(ctx, x - 1, y + 1, 2, 2, dark);
-    } else {
-      R(ctx, x - 6, y - 2, 13, 4, dark);
-      R(ctx, x - 5, y - 1, 10, 2, color);
-      R(ctx, x - 5, y - 1, 6, 1, '#f4f0e4');
-      R(ctx, x - 1, y + 1, 2, 2, dark);
-      R(ctx, x + 5, y - 1, 2, 1, '#ffffff');
-    }
+    sprite(ctx, 'gun' + wid + color, snap(cx), snap(cy), -10, -4, 21, 8, (ctx, x, y) => {
+      if (wid === 'rifle') {
+        R(ctx, x - 9, y - 2, 19, 4, dark);
+        R(ctx, x - 8, y - 1, 16, 2, color);
+        R(ctx, x - 8, y - 1, 10, 1, '#eef7e9');
+        R(ctx, x - 3, y - 3, 5, 2, dark);
+        R(ctx, x - 2, y - 3, 3, 1, '#3fd0c9');
+        R(ctx, x + 8, y - 1, 2, 1, '#ffffff');
+        R(ctx, x - 1, y + 1, 2, 2, dark);
+      } else if (wid === 'shotgun') {
+        R(ctx, x - 8, y - 3, 16, 6, dark);
+        R(ctx, x - 7, y - 2, 13, 2, color);
+        R(ctx, x - 7, y + 1, 12, 1, '#71849b');
+        R(ctx, x - 7, y - 2, 8, 1, '#e8f7ff');
+        R(ctx, x - 4, y + 2, 4, 1, '#ffd166');
+        R(ctx, x + 6, y - 2, 2, 4, '#3e4c60');
+      } else if (wid === 'carbine') {
+        R(ctx, x - 8, y - 2, 17, 4, dark);
+        R(ctx, x - 7, y - 1, 14, 2, color);
+        R(ctx, x - 6, y - 1, 5, 1, '#f3dcff');
+        R(ctx, x + 1, y - 1, 3, 1, '#6ee7ff');
+        R(ctx, x + 6, y - 1, 2, 1, '#ffffff');
+        R(ctx, x - 1, y + 1, 2, 2, dark);
+      } else {
+        R(ctx, x - 6, y - 2, 13, 4, dark);
+        R(ctx, x - 5, y - 1, 10, 2, color);
+        R(ctx, x - 5, y - 1, 6, 1, '#f4f0e4');
+        R(ctx, x - 1, y + 1, 2, 2, dark);
+        R(ctx, x + 5, y - 1, 2, 1, '#ffffff');
+      }
+    });
   }
 
   function drawWeaponPickup(ctx, sx, sy, wid, color, t) {
-    const gx = Math.round(sx), gy = Math.round(sy);
-    const bob = Math.round(Math.sin(t * 3.5) * 1.5);
+    const gx = snap(sx), gy = snap(sy);
+    const bob = snap(Math.sin(t * 3.5) * 1.5);
     const pulse = 0.3 + 0.2 * (0.5 + 0.5 * Math.sin(t * 5));
     // rarity beam
     ctx.fillStyle = 'rgba(255,255,255,' + (pulse * 0.25) + ')';
@@ -416,7 +457,7 @@
     // orbiting sparkles
     for (let i = 0; i < 3; i++) {
       const a = t * 2 + i * 2.1;
-      R(ctx, gx + Math.round(Math.cos(a) * 8), gy - 2 + Math.round(Math.sin(a) * 3), 1, 1, color);
+      R(ctx, gx + snap(Math.cos(a) * 8), gy - 2 + snap(Math.sin(a) * 3), 1, 1, color);
     }
     // gun icon
     drawWeaponIcon(ctx, gx, gy - 2 + bob, wid, color);
@@ -427,31 +468,36 @@
   }
 
   function drawPickup(ctx, sx, sy, p, t) {
-    const gx = Math.round(sx), gy = Math.round(sy + Math.sin(t * 6 + (p.seed || 0) * 6) * 1.2);
-    shadow(ctx, gx, Math.round(sy) + 4, 3, 1, 0.3);
-    if (p.type === 'ammo') {
-      R(ctx, gx - 3, gy - 3, 7, 6, '#090c15');
-      R(ctx, gx - 2, gy - 2, 5, 4, '#c99536');
-      R(ctx, gx - 2, gy - 2, 5, 1, '#ffe08a');
-      R(ctx, gx - 1, gy - 1, 1, 2, '#fff6cf');
-      R(ctx, gx + 1, gy - 1, 1, 2, '#fff6cf');
-      R(ctx, gx - 2, gy + 1, 5, 1, '#7a5720');
-    } else if (p.type === 'med') {
-      R(ctx, gx - 4, gy - 3, 8, 7, '#090c15');
-      R(ctx, gx - 3, gy - 2, 6, 5, '#f4f1de');
-      R(ctx, gx - 3, gy - 2, 6, 1, '#ffffff');
-      R(ctx, gx - 1, gy - 1, 2, 3, '#ef4b4b');
-      R(ctx, gx - 2, gy, 4, 1, '#ef4b4b');
-    } else {
-      const col = p.color || '#ffd166';
-      // colored gem / scrap chip with highlight
-      R(ctx, gx - 3, gy - 2, 6, 5, '#090c15');
-      R(ctx, gx - 2, gy - 3, 4, 1, '#090c15');
-      R(ctx, gx - 2, gy - 2, 4, 3, col);
-      R(ctx, gx - 2, gy + 1, 4, 1, '#090c15');
-      R(ctx, gx - 1, gy - 2, 2, 1, '#ffffff');
-      R(ctx, gx + 1, gy - 1, 1, 1, 'rgba(0,0,0,0.3)');
-    }
+    const gx = snap(sx), gy = snap(sy + Math.sin(t * 6 + (p.seed || 0) * 6) * 1.2);
+    shadow(ctx, gx, snap(sy) + 4, 3, 1, 0.3);
+    const look = p.type === 'ammo' ? 'ammo' : 'chip' + p.color;
+    const paint = (ctx, gx, gy) => {
+      if (p.type === 'ammo') {
+        R(ctx, gx - 3, gy - 3, 7, 6, '#090c15');
+        R(ctx, gx - 2, gy - 2, 5, 4, '#c99536');
+        R(ctx, gx - 2, gy - 2, 5, 1, '#ffe08a');
+        R(ctx, gx - 1, gy - 1, 1, 2, '#fff6cf');
+        R(ctx, gx + 1, gy - 1, 1, 2, '#fff6cf');
+        R(ctx, gx - 2, gy + 1, 5, 1, '#7a5720');
+      } else if (p.type === 'med') {
+        R(ctx, gx - 4, gy - 3, 8, 7, '#090c15');
+        R(ctx, gx - 3, gy - 2, 6, 5, '#f4f1de');
+        R(ctx, gx - 3, gy - 2, 6, 1, '#ffffff');
+        R(ctx, gx - 1, gy - 1, 2, 3, '#ef4b4b');
+        R(ctx, gx - 2, gy, 4, 1, '#ef4b4b');
+      } else {
+        const col = p.color || '#ffd166';
+        // colored gem / scrap chip with highlight
+        R(ctx, gx - 3, gy - 2, 6, 5, '#090c15');
+        R(ctx, gx - 2, gy - 3, 4, 1, '#090c15');
+        R(ctx, gx - 2, gy - 2, 4, 3, col);
+        R(ctx, gx - 2, gy + 1, 4, 1, '#090c15');
+        R(ctx, gx - 1, gy - 2, 2, 1, '#ffffff');
+        R(ctx, gx + 1, gy - 1, 1, 1, 'rgba(0,0,0,0.3)');
+      }
+    };
+    if (p.type === 'med') paint(ctx, gx, gy); // refining would round the cross into a dot
+    else sprite(ctx, look, gx, gy, -5, -4, 10, 9, paint);
   }
 
   /* ---------------- Backpack item icons ---------------- */
@@ -474,17 +520,26 @@
   /** Draw a 20x20 item icon with a dark outline; unknown items get a generic chip. */
   function drawItemIcon(ctx, x, y, name, color) {
     const map = ITEM_ICONS[name] || FALLBACK_ICON;
-    const each = (fn) => {
+    const paint = (outline) => (c) => {
       for (let r = 0; r < map.length; r++) {
-        for (let c = 0; c < map[r].length; c++) if (map[r][c] !== '.') fn(x + c * 2, y + r * 2, map[r][c]);
+        for (let i = 0; i < map[r].length; i++) {
+          const k = map[r][i];
+          if (k === '.') continue;
+          R(c, i, r, 1, 1, outline ? '#05070d' : (k === 'o' ? '#1b2230' : color));
+          if (!outline && k === '+') R(c, i, r, 1, 1, 'rgba(255,255,255,0.45)');
+          else if (!outline && k === '-') R(c, i, r, 1, 1, 'rgba(5,7,13,0.4)');
+        }
       }
     };
-    each((px, py) => R(ctx, px - 1, py - 1, 4, 4, '#05070d'));
-    each((px, py, k) => {
-      R(ctx, px, py, 2, 2, k === 'o' ? '#1b2230' : color);
-      if (k === '+') R(ctx, px, py, 2, 2, 'rgba(255,255,255,0.45)');
-      else if (k === '-') R(ctx, px, py, 2, 2, 'rgba(5,7,13,0.4)');
-    });
+    // One pixel per map cell, refined, then drawn at two logical units per cell.
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(2, 2);
+    for (let oy = -1; oy <= 1; oy++) {
+      for (let ox = -1; ox <= 1; ox++) if (ox || oy) sprite(ctx, 'itemEdge' + name, ox / 2, oy / 2, -1, -1, 12, 12, paint(true));
+    }
+    sprite(ctx, 'item' + name + color, 0, 0, -1, -1, 12, 12, paint(false));
+    ctx.restore();
   }
 
   /* ---------------- UI primitives ---------------- */
@@ -496,8 +551,8 @@
     if (opts.shadow !== false) R(ctx, x + 2, y + 2, w, h, 'rgba(0,0,0,0.45)');
     const fill = opts.fill || P.panel;
     const edge = opts.edge || P.edge;
-    R(ctx, x, y, w, h, '#060912');
-    R(ctx, x + 1, y + 1, w - 2, h - 2, edge);
+    box(ctx, x, y, w, h, '#060912');
+    box(ctx, x + 1, y + 1, w - 2, h - 2, edge);
     R(ctx, x + 2, y + 2, w - 4, h - 4, fill);
     // inner highlight / shade
     R(ctx, x + 2, y + 2, w - 4, 1, opts.hi || P.panelHi);
@@ -519,8 +574,8 @@
     const accent = disabled ? P.faint : (opts.accent || P.amber);
     const fill = disabled ? '#121722' : (selected ? '#3b2b22' : '#1a2233');
     const edge = disabled ? '#2a3447' : (selected ? accent : '#4a5c7b');
-    R(ctx, x, y, w, h, '#060912');
-    R(ctx, x + 1, y + 1, w - 2, h - 2, edge);
+    box(ctx, x, y, w, h, '#060912');
+    box(ctx, x + 1, y + 1, w - 2, h - 2, edge);
     R(ctx, x + 2, y + 2, w - 4, h - 4, fill);
     R(ctx, x + 2, y + 2, w - 4, 1, selected ? '#ffd9a0' : (disabled ? '#1a2231' : '#2a3750'));
     R(ctx, x + 2, y + h - 4, w - 4, 2, 'rgba(0,0,0,0.28)');
@@ -544,16 +599,16 @@
     opts = opts || {};
     const s = opts.scale || 1;
     const w = Math.max(11, F.width(label, s) + 6);
-    R(ctx, x, y + 1, w, 11 * s, '#05070d');
-    R(ctx, x, y, w, 10 * s, P.bone);
-    R(ctx, x, y + 10 * s - 1, w, 1, '#a9a58f');
+    box(ctx, x, y + 1, w, 11 * s, '#05070d');
+    box(ctx, x, y, w, 10 * s, P.bone);
+    R(ctx, x + 0.5, y + 10 * s - 1, w - 1, 1, '#a9a58f');
     R(ctx, x + 1, y + 1, w - 2, 1, '#ffffff');
     F.draw(ctx, label, x + w / 2, y + Math.round((10 * s - 7 * s) / 2) - (s === 1 ? 1 : 0), { scale: s, align: 'center', color: '#11151f' });
     return w;
   }
 
   function drawMedgel(ctx, x, y, filled) {
-    R(ctx, x, y, 8, 8, '#090c15');
+    box(ctx, x, y, 8, 8, '#090c15');
     R(ctx, x + 1, y + 1, 6, 6, filled ? '#f4f1de' : '#2b3344');
     if (filled) {
       R(ctx, x + 3, y + 2, 2, 4, '#ef4b4b');
@@ -636,7 +691,9 @@
       [0, 14, '#070a19'], [14, 12, '#0b0d22'], [26, 12, '#11112b'], [38, 12, '#181533'],
       [50, 12, '#221938'], [62, 10, '#2f1c3b'], [72, 8, '#40243d'], [80, 8, '#5a2e3f'],
     ];
-    for (const [y, h, c] of bands) R(ctx, 0, y, W, h, c);
+    const sky = ctx.createLinearGradient(0, 0, 0, 88);
+    for (const [y, h, c] of bands) sky.addColorStop((y + h / 2) / 88, c);
+    R(ctx, 0, 0, W, 88, sky);
 
     // stars
     for (let i = 0; i < 56; i++) {
@@ -715,13 +772,15 @@
     // foreground props: drop pod on left, silhouettes
     // drop pod
     R(ctx, 22, 124, 26, 5, 'rgba(4,5,12,0.5)');
-    R(ctx, 27, 112, 16, 14, '#080b15');
-    R(ctx, 29, 109, 12, 4, '#080b15');
-    R(ctx, 28, 114, 14, 10, '#3a4759');
-    R(ctx, 30, 111, 10, 4, '#4b5c72');
-    R(ctx, 31, 111, 5, 2, '#8195ad');
-    R(ctx, 31, 116, 8, 2, '#f6a43a');
-    R(ctx, 28, 121, 3, 4, '#252e3c'); R(ctx, 39, 121, 3, 4, '#252e3c');
+    sprite(ctx, 'pod', 0, 0, 26, 108, 18, 19, (ctx) => {
+      R(ctx, 27, 112, 16, 14, '#080b15');
+      R(ctx, 29, 109, 12, 4, '#080b15');
+      R(ctx, 28, 114, 14, 10, '#3a4759');
+      R(ctx, 30, 111, 10, 4, '#4b5c72');
+      R(ctx, 31, 111, 5, 2, '#8195ad');
+      R(ctx, 31, 116, 8, 2, '#f6a43a');
+      R(ctx, 28, 121, 3, 4, '#252e3c'); R(ctx, 39, 121, 3, 4, '#252e3c');
+    });
     // open hatch glow
     R(ctx, 44, 118, 2, 8, '#0a0d17');
     R(ctx, 46, 120, 1, 5, '#3fd0c9');
@@ -735,7 +794,7 @@
     for (let i = 0; i < 14; i++) {
       const x = (i * 53 + t * (4 + i % 3)) % W;
       const y = 112 + ((i * 31) % 54) + Math.sin(t + i) * 2;
-      R(ctx, Math.floor(x), Math.floor(y), 1, 1, i % 3 === 0 ? 'rgba(246,164,58,0.45)' : 'rgba(120,130,160,0.3)');
+      R(ctx, snap(x), snap(y), 1, 1, i % 3 === 0 ? 'rgba(246,164,58,0.45)' : 'rgba(120,130,160,0.3)');
     }
     // vignette bottom
     ctx.fillStyle = 'rgba(5,7,16,0.28)';
@@ -747,7 +806,7 @@
     const len = onEnemy ? 4 : 3;
     const col = onEnemy ? '#ff6b5e' : '#bff8f1';
     const dark = '#061018';
-    const px = Math.round(x), py = Math.round(y);
+    const px = snap(x), py = snap(y);
     R(ctx, px - 1, py - 1, 3, 3, dark);
     R(ctx, px, py, 1, 1, col);
     R(ctx, px - gap - len, py, len, 1, dark); R(ctx, px - gap - len + 1, py - 1, len, 3, dark);
@@ -766,7 +825,7 @@
   }
 
   function drawMenuCursor(ctx, x, y) {
-    const px = Math.round(x), py = Math.round(y);
+    const px = snap(x), py = snap(y);
     R(ctx, px, py, 1, 9, '#05070d');
     R(ctx, px + 1, py + 1, 1, 7, '#f4f1de');
     R(ctx, px + 2, py + 2, 1, 5, '#f4f1de');
@@ -782,7 +841,7 @@
     frac = Math.max(0, Math.min(1, frac));
     R(ctx, x - 1, y - 1, w + 2, h + 2, '#05070d');
     R(ctx, x, y, w, h, opts.back || '#1d2535');
-    const fw = Math.round(w * frac);
+    const fw = snap(w * frac);
     if (fw > 0) {
       R(ctx, x, y, fw, h, color);
       R(ctx, x, y, fw, 1, opts.hi || 'rgba(255,255,255,0.35)');

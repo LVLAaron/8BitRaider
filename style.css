@@ -56,8 +56,6 @@ body {
   height: 100%;
   background: #0b0d1a;
   border-radius: 3px;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
   outline: none;
   cursor: default;
 }

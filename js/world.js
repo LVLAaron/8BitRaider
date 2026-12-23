@@ -537,16 +537,21 @@
       // Extraction pad markings (spanning the x tiles).
       this.drawPadArt(c);
 
+      // Refine the finished terrain to device pixels, then add fine texture.
+      const fine = window.HiRes.refine(cv, Math.log2(window.HiRes.S));
+      window.HiRes.grain(fine, 4);
+      const fc = fine.getContext('2d');
+
       // Fade darker at world edges for atmosphere.
-      const g = c.createLinearGradient(0, 0, 0, this.pxH);
+      const g = fc.createLinearGradient(0, 0, 0, fine.height);
       g.addColorStop(0, 'rgba(7,9,18,0.16)');
       g.addColorStop(0.2, 'rgba(7,9,18,0)');
       g.addColorStop(0.85, 'rgba(7,9,18,0)');
       g.addColorStop(1, 'rgba(7,9,18,0.2)');
-      c.fillStyle = g;
-      c.fillRect(0, 0, this.pxW, this.pxH);
+      fc.fillStyle = g;
+      fc.fillRect(0, 0, fine.width, fine.height);
 
-      this.cache = cv;
+      this.cache = fine;
     }
 
     /** Bake long dusk shadows (down-right) from everything solid onto the ground around it. */

@@ -9,22 +9,23 @@
   const TAU = Math.PI * 2;
   const U = window.RenderUtil;
   const rect = U.rect, clamp = U.clamp;
+  const { S, snap } = window.HiRes;
 
   // Brightness of unlit ground per map. Kept fairly high so idle machines stay readable.
   const AMBIENT = { wasteland: '#aaa3bd', docks: '#9aacbf' };
   const AMBIENT_DEFAULT = '#a2a8be';
   const LAMP = '#ffeccb';
-  const STEPS = 7;
+  const STEPS = 20;
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
   const sprites = Object.create(null);
   let lightCv = null, lightCtx = null;
 
-  /** Dithered, banded light disc: falls off in visible pixel steps instead of a smooth gradient. */
+  /** Dithered, banded light disc: fine steps, dithered per device pixel so there is no visible banding. */
   function lightSprite(color, radius) {
     const key = color + radius;
     if (sprites[key]) return sprites[key];
-    const size = radius * 2;
+    const size = radius * 2 * S, mid = radius * S;
     const cv = document.createElement('canvas');
     cv.width = cv.height = size;
     const c = cv.getContext('2d');
@@ -32,7 +33,7 @@
     const n = parseInt(color.slice(1), 16);
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
-        const d = Math.hypot(x + 0.5 - radius, y + 0.5 - radius) / radius;
+        const d = Math.hypot(x + 0.5 - mid, y + 0.5 - mid) / mid;
         if (d >= 1) continue;
         const v = (1 - d) * (1 - d * 0.45);
         const level = Math.floor(v * STEPS + (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16) / STEPS;
@@ -44,6 +45,22 @@
     c.putImageData(img, 0, 0);
     sprites[key] = cv;
     return cv;
+  }
+
+  /** Burnt ground: dense in the middle, breaking up into speckles at the rim. */
+  function scorchSprite(radius) {
+    const key = 'scorch' + radius;
+    if (sprites[key]) return sprites[key];
+    const n = radius * S;
+    const { cv, c } = window.HiRes.canvas(n * 2, n * 2);
+    c.fillStyle = 'rgba(8,8,14,0.42)';
+    for (let y = -n; y < n; y++) {
+      for (let x = -n; x < n; x++) {
+        const d = Math.hypot(x, y * 1.4) / n;
+        if (d < 1 && d * 16 < 18 - BAYER[(y & 3) * 4 + (x & 3)]) c.fillRect(x + n, y + n, 1, 1);
+      }
+    }
+    return (sprites[key] = cv);
   }
 
   Object.assign(window.Game.prototype, {
@@ -62,7 +79,7 @@
       if (!r) return;
       this.addFlash(x, y, big ? 88 : 56, P.gold, big ? 0.42 : 0.26);
       r.rings.push({ x, y, max: big ? 30 : 17, color, life: big ? 0.36 : 0.26, maxLife: big ? 0.36 : 0.26 });
-      r.scorches.push({ x: Math.round(x), y: Math.round(y), radius: big ? 11 : 6 });
+      r.scorches.push({ x: snap(x), y: snap(y), radius: big ? 11 : 6 });
       if (r.scorches.length > 40) r.scorches.shift();
       // Rising smoke, then slow embers.
       this.burst(x, y - 2, big ? 14 : 6, ['#2b303b', '#3b414e', '#4b5160'], {
@@ -87,13 +104,8 @@
 
     drawScorches(ctx, r) {
       for (const s of r.scorches) {
-        ctx.fillStyle = 'rgba(8,8,14,0.42)';
-        for (let y = -s.radius; y <= s.radius; y++) {
-          for (let x = -s.radius; x <= s.radius; x++) {
-            const d = Math.hypot(x, y * 1.4) / s.radius;
-            if (d < 1 && d * 16 < 18 - BAYER[(y & 3) * 4 + (x & 3)]) ctx.fillRect(s.x + x, s.y + y, 1, 1);
-          }
-        }
+        const d = s.radius * 2;
+        ctx.drawImage(scorchSprite(s.radius), s.x - s.radius, s.y - s.radius, d, d);
       }
     },
 
@@ -101,9 +113,9 @@
     drawCastShadows(ctx, r, cx, cy) {
       ctx.fillStyle = 'rgba(5,7,14,0.3)';
       const cast = (o, half, len) => {
-        const x = Math.round(o.x), y = Math.round(o.y) + 3;
+        const x = snap(o.x), y = snap(o.y) + 3;
         if (x - cx < -20 || y - cy < -20 || x - cx > VW + 20 || y - cy > VH + 20) return;
-        for (let i = 0; i < len; i++) ctx.fillRect(x - half + i, y + i, half * 2, 1);
+        for (let i = 0; i < len; i += 1 / S) ctx.fillRect(x - half + i, y + i, half * 2, 1 / S);
       };
       for (const c of r.crates) cast(c, 6, 8);
       for (const e of r.enemies) {
@@ -116,14 +128,12 @@
       for (const g of r.rings) {
         const k = 1 - g.life / g.maxLife;
         const rad = 3 + (g.max - 3) * (1 - (1 - k) * (1 - k));
-        const n = Math.ceil(rad * 4);
-        const s = k < 0.5 ? 2 : 1;
         ctx.globalAlpha = 1 - k;
-        ctx.fillStyle = k < 0.35 ? '#fff3b8' : g.color;
-        for (let i = 0; i < n; i++) {
-          const a = (i / n) * TAU;
-          ctx.fillRect(Math.round(g.x + Math.cos(a) * rad), Math.round(g.y + Math.sin(a) * rad * 0.8), s, s);
-        }
+        ctx.strokeStyle = k < 0.35 ? '#fff3b8' : g.color;
+        ctx.lineWidth = 2 - k * 1.5;
+        ctx.beginPath();
+        ctx.ellipse(g.x, g.y, rad, rad * 0.8, 0, 0, TAU);
+        ctx.stroke();
       }
       ctx.globalAlpha = 1;
     },
@@ -137,8 +147,8 @@
         const depth = 0.7 + (i % 4) * 0.2; // nearer motes slide past faster
         const wx = i * 83.7 + r.t * (docks ? 4 : 11) * depth - cx * depth;
         const wy = i * 47.3 + Math.sin(r.t * 0.7 + i) * 6 + r.t * (docks ? -5 : 2) - cy * depth;
-        const x = Math.floor(((wx % span) + span) % span) - 10;
-        const y = Math.floor(((wy % spanY) + spanY) % spanY) - 10;
+        const x = snap(((wx % span) + span) % span) - 10;
+        const y = snap(((wy % spanY) + spanY) % spanY) - 10;
         const a = 0.12 + 0.16 * (0.5 + 0.5 * Math.sin(r.t * 1.3 + i * 2.1));
         rect(ctx, x, y, i % 5 === 0 ? 2 : 1, 1, (docks ? 'rgba(150,230,215,' : 'rgba(255,214,160,') + a.toFixed(3) + ')');
       }
@@ -148,7 +158,7 @@
     collectLights(r, cx, cy) {
       const t = r.t, p = r.player, out = [];
       const add = (x, y, radius, color, strength, glow) => {
-        const sx = Math.round(x - cx), sy = Math.round(y - cy);
+        const sx = snap(x - cx), sy = snap(y - cy);
         if (sx < -radius || sy < -radius || sx > VW + radius || sy > VH + radius) return;
         out.push([sx, sy, radius, color, clamp(strength, 0, 1), glow || 0]);
       };
@@ -193,8 +203,9 @@
     drawLighting(ctx, r, cx, cy) {
       if (!lightCv) {
         lightCv = document.createElement('canvas');
-        lightCv.width = VW; lightCv.height = VH;
+        lightCv.width = VW * S; lightCv.height = VH * S;
         lightCtx = lightCv.getContext('2d');
+        lightCtx.scale(S, S);
       }
       const lights = this.collectLights(r, cx, cy);
       const lc = lightCtx;
@@ -204,19 +215,19 @@
       lc.globalCompositeOperation = 'lighter';
       for (const l of lights) {
         lc.globalAlpha = l[4];
-        lc.drawImage(lightSprite(l[3], l[2]), l[0] - l[2], l[1] - l[2]);
+        lc.drawImage(lightSprite(l[3], l[2]), l[0] - l[2], l[1] - l[2], l[2] * 2, l[2] * 2);
       }
 
       ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.setTransform(S, 0, 0, S, 0, 0);
       this.drawDust(ctx, r, cx, cy);
       ctx.globalCompositeOperation = 'multiply';
-      ctx.drawImage(lightCv, 0, 0);
+      ctx.drawImage(lightCv, 0, 0, VW, VH);
       ctx.globalCompositeOperation = 'lighter';
       for (const l of lights) {
         if (!l[5]) continue;
         ctx.globalAlpha = l[4] * l[5];
-        ctx.drawImage(lightSprite(l[3], l[2]), l[0] - l[2], l[1] - l[2]);
+        ctx.drawImage(lightSprite(l[3], l[2]), l[0] - l[2], l[1] - l[2], l[2] * 2, l[2] * 2);
       }
       ctx.restore();
     },

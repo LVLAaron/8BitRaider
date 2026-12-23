@@ -25,7 +25,6 @@
     constructor(canvas) {
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
-      this.ctx.imageSmoothingEnabled = false;
       this.save = this.loadSave();
       const savedMap = D.MAPS.findIndex((m) => m.id === this.save.mapId);
       this.mapIndex = savedMap >= 0 ? savedMap : 0;

@@ -4,6 +4,7 @@
 
   const VIEW_W = 320;
   const VIEW_H = 180;
+  const RES = 2; // canvas pixels per logical unit: 640x360 output, matching the canvas size in index.html
   const TILE = 16;
 
   // Difficulty tuning: player health multiplier. 4 = 4x health test build; set to 1 for the original balance.
@@ -388,7 +389,7 @@
   const ELEVATOR_TIME = 24;
 
   window.GameData = {
-    VIEW_W, VIEW_H, TILE, PLAYER_HP_MULT, START_AMMO_MULT, PAL, WEAPONS, WEAPON_IDS, FREE_WEAPON, UPGRADES, ITEMS, ENEMY_DEFS,
+    VIEW_W, VIEW_H, RES, TILE, PLAYER_HP_MULT, START_AMMO_MULT, PAL, WEAPONS, WEAPON_IDS, FREE_WEAPON, UPGRADES, ITEMS, ENEMY_DEFS,
     MAPS, ELEVATOR_TIME,
   };
 })();

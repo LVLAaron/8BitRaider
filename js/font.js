@@ -81,6 +81,46 @@
   for (const ch in RAW) GLYPHS[ch] = RAW[ch].split('/');
   GLYPHS['★'] = ['..#..', '#####', '.###.', '#####', '.#.#.', '#...#', '.....'];
 
+  const HR = window.HiRes;
+  const masks = Object.create(null);
+  const lineCache = new Map();
+
+  /** White glyph image, refined until it has at least as many pixels as it will be drawn with. */
+  function glyphMask(ch, scale) {
+    const passes = Math.ceil(Math.log2(scale * HR.S));
+    const key = ch + passes;
+    if (masks[key]) return masks[key];
+    // One blank cell all round, so strokes at the glyph edge get rounded too.
+    const raw = HR.canvas(7, 9, true);
+    raw.c.fillStyle = '#fff';
+    GLYPHS[ch].forEach((row, r) => {
+      for (let c = 0; c < 5; c++) if (row[c] === '#') raw.c.fillRect(c + 1, r + 1, 1, 1);
+    });
+    return (masks[key] = HR.refine(raw.cv, passes, true));
+  }
+
+  /** One line of text in one colour (or a top-to-bottom gradient), cached at device resolution. */
+  function lineImage(line, scale, spacing, color) {
+    const key = scale + '|' + spacing + '|' + color + '|' + line;
+    let cv = lineCache.get(key);
+    if (cv) return cv;
+    const u = scale * HR.S;
+    const m = HR.canvas((lineWidth(line, scale, spacing) + scale * 2) * HR.S, 9 * u);
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] !== ' ') m.c.drawImage(glyphMask(line[i], scale), i * (5 + spacing) * u, 0, 7 * u, 9 * u);
+    }
+    m.c.globalCompositeOperation = 'source-in';
+    if (Array.isArray(color)) {
+      const g = m.c.createLinearGradient(0, u, 0, 8 * u);
+      color.forEach((col, i) => g.addColorStop((i + 0.5) / color.length, col));
+      m.c.fillStyle = g;
+    } else m.c.fillStyle = color;
+    m.c.fillRect(0, 0, m.cv.width, m.cv.height);
+    if (lineCache.size > 500) lineCache.clear();
+    lineCache.set(key, m.cv);
+    return m.cv;
+  }
+
   function norm(text) {
     let out = '';
     const s = String(text ?? '');
@@ -112,7 +152,6 @@
     const outline = opts.outline || null;
     const shadow = opts.shadow || null;
     const align = opts.align || 'left';
-    const cw = (5 + spacing) * scale;
 
     ctx.save();
     ctx.globalAlpha *= alpha;
@@ -121,47 +160,27 @@
       const line = lines[li];
       const w = lineWidth(line, scale, spacing);
       let sx = x;
-      if (align === 'center') sx = Math.round(x - w / 2);
-      else if (align === 'right') sx = Math.round(x - w);
-      else sx = Math.round(x);
-      const sy = Math.round(y + li * lh);
+      if (align === 'center') sx = HR.snap(x - w / 2);
+      else if (align === 'right') sx = HR.snap(x - w);
+      else sx = HR.snap(x);
+      const sy = HR.snap(y + li * lh);
 
-      const paint = (px, py, pal, isRowPal) => {
-        for (let i = 0; i < line.length; i++) {
-          const g = GLYPHS[line[i]];
-          if (!g) continue;
-          const gx = px + i * cw;
-          for (let r = 0; r < 7; r++) {
-            const row = g[r];
-            const col = isRowPal ? (pal[r] || pal[pal.length - 1]) : pal;
-            for (let c = 0; c < 5; c++) {
-              if (row[c] === '#') ctx.fillRect(gx + c * scale, py + r * scale, scale, scale);
-            }
-          }
-        }
+      if (!line.length) continue;
+      const paint = (px, py, col) => {
+        const cv = lineImage(line, scale, spacing, col);
+        ctx.drawImage(cv, px - scale, py - scale, cv.width / HR.S, cv.height / HR.S);
       };
 
       if (shadow) {
-        ctx.fillStyle = opts.shadowColor || '#05060c';
-        paint(sx + (shadow === true ? scale : shadow) * scale, sy + (shadow === true ? scale : shadow) * scale, ctx.fillStyle, false);
+        const off = (shadow === true ? scale : shadow) * scale;
+        paint(sx + off, sy + off, opts.shadowColor || '#05060c');
       }
       if (outline) {
-        ctx.fillStyle = opts.outlineColor || '#05060c';
-        paint(sx - scale, sy, ctx.fillStyle, false);
-        paint(sx + scale, sy, ctx.fillStyle, false);
-        paint(sx, sy - scale, ctx.fillStyle, false);
-        paint(sx, sy + scale, ctx.fillStyle, false);
-        paint(sx - scale, sy - scale, ctx.fillStyle, false);
-        paint(sx + scale, sy - scale, ctx.fillStyle, false);
-        paint(sx - scale, sy + scale, ctx.fillStyle, false);
-        paint(sx + scale, sy + scale, ctx.fillStyle, false);
+        for (let oy = -1; oy <= 1; oy++) {
+          for (let ox = -1; ox <= 1; ox++) if (ox || oy) paint(sx + ox * scale, sy + oy * scale, opts.outlineColor || '#05060c');
+        }
       }
-      if (opts.rowColors) {
-        paint(sx, sy, opts.rowColors, true);
-      } else {
-        ctx.fillStyle = color;
-        paint(sx, sy, color, false);
-      }
+      paint(sx, sy, opts.rowColors || color);
     }
     ctx.restore();
   }

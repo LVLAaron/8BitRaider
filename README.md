@@ -13,7 +13,8 @@ Open `index.html` in any modern browser (double-click works; `file://` is fine).
 Click or press any key once to wake up the synthesised audio.
 
 - `F` toggles fullscreen.
-- The game renders at 320x180 and is scaled up with crisp pixels.
+- The game renders at 640x360. Art is drawn in 320x180 units and refined to the higher
+  resolution by `js/hires.js`.
 - Progress is saved in `localStorage` under `eight-bit-raider-save-v1`.
 - **Test build note:** the player currently has 8x health (800 base HP, +160 per
   Armor Plating level; med-gels heal 360) and 8x ammo (SMG starts 24/960; ammo
@@ -135,6 +136,7 @@ workshop upgrades, music themes, pause options and results buttons.
 ```
 index.html      page shell + script load order
 style.css       cabinet, scaling and scanline frame
+js/hires.js     640x360 output: sprite, terrain and text refinement
 js/font.js      binned bitmap font (ASCII + a few symbols)
 js/audio.js     Web Audio synth: sound effects and a themed chiptune score
 js/data.js      palette, weapons, upgrades, loot tables, maps, spawns, zones

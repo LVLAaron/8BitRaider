@@ -6,6 +6,7 @@
   const P = D.PAL;
   const T = D.TILE;
   const VW = D.VIEW_W, VH = D.VIEW_H;
+  const { snap } = window.HiRes;
   const F = window.Font;
   const A = window.Art;
   const W = D.WEAPONS;
@@ -61,7 +62,7 @@
       const dashFrac = p.dashCooldown <= 0 ? 1 : clamp(1 - p.dashCooldown / 1.05, 0, 1);
       rect(ctx, 66, 17, 5, 7, '#05070d');
       rect(ctx, 67, 18, 3, 5, dashFrac >= 1 ? P.cyan : '#33435f');
-      if (dashFrac < 1) rect(ctx, 67, Math.round(23 - 5 * dashFrac), 3, Math.max(1, Math.round(5 * dashFrac)), P.edgeHi);
+      if (dashFrac < 1) rect(ctx, 67, 23 - snap(5 * dashFrac), 3, snap(5 * dashFrac), P.edgeHi);
       for (let i = 0; i < p.maxMeds; i++) A.drawMedgel(ctx, 78 + i * 10, 17, i < p.meds);
 
       /* ---- elevator status (top-center) ---- */
@@ -107,7 +108,7 @@
           if (active && p.reloading) {
             const k = clamp(1 - p.reloadTimer / Math.max(0.01, p.reloadTotal), 0, 1);
             rect(ctx, 9, ry + 10, 88, 1, '#05070d');
-            rect(ctx, 9, ry + 10, Math.round(88 * k), 1, P.cyan);
+            rect(ctx, 9, ry + 10, snap(88 * k), 1, P.cyan);
           }
         } else {
           F.draw(ctx, 'EMPTY', 95, ry + 3, { align: 'right', color: P.faint });
@@ -174,7 +175,7 @@
       const mx = 262, my = 6;
       const map = r.map;
       A.panel(ctx, mx - 2, my - 2, 54, 38, { rivets: false, shadow: false });
-      ctx.drawImage(U.getMini(map), mx, my);
+      ctx.drawImage(U.getMini(map), mx, my, map.mapW, map.mapH);
       const p = r.player, t = r.t, el = r.elevator;
       for (const e of r.enemies) {
         if (!e.alive) continue;
@@ -244,7 +245,7 @@
       let tt = Infinity;
       if (Math.abs(dx) > 0.0001) tt = Math.min(tt, ((dx > 0 ? bx1 : bx0) - 160) / dx);
       if (Math.abs(dy) > 0.0001) tt = Math.min(tt, ((dy > 0 ? by1 : by0) - 90) / dy);
-      const ax = Math.round(160 + dx * tt), ay = Math.round(90 + dy * tt);
+      const ax = snap(160 + dx * tt), ay = snap(90 + dy * tt);
       const col = this.padColor(r);
       const blink = el.state === 'idle' || (Math.floor(r.t * 6) % 2 === 0);
       const c = blink ? col : '#7f8aa0';
@@ -252,26 +253,24 @@
       ctx.save();
       ctx.translate(ax, ay);
       ctx.rotate(ang);
-      // Pixel arrowhead.
-      rect(ctx, -7, -5, 2, 10, '#05070d');
-      rect(ctx, -5, -7, 2, 14, '#05070d');
-      rect(ctx, -3, -5, 2, 10, '#05070d');
-      rect(ctx, -1, -4, 2, 8, '#05070d');
-      rect(ctx, 1, -3, 2, 6, '#05070d');
-      rect(ctx, 3, -2, 2, 4, '#05070d');
-      rect(ctx, 5, -1, 2, 2, '#05070d');
-      rect(ctx, -7, -4, 2, 8, c);
-      rect(ctx, -5, -6, 2, 12, c);
-      rect(ctx, -3, -4, 2, 8, c);
-      rect(ctx, -1, -3, 2, 6, c);
-      rect(ctx, 1, -2, 2, 4, c);
-      rect(ctx, 3, -1, 2, 2, c);
+      const head = (tip, back, half, col) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(tip, 0);
+        ctx.lineTo(back, -half);
+        ctx.lineTo(back + 2.5, 0);
+        ctx.lineTo(back, half);
+        ctx.closePath();
+        ctx.fill();
+      };
+      head(9, -8, 8.5, '#05070d');
+      head(6.5, -6, 6, c);
       ctx.restore();
       const tag = Math.round(Math.hypot(padWx - p.x, padWy - p.y) / T) + 'M';
       const label = (el.state === 'ready' ? 'LIFT ' : '') + tag;
       const lw = F.width(label) + 8;
-      const lx = Math.round(clamp(ax - dx * 22 - lw / 2, 2, VW - lw - 2));
-      const ly = Math.round(clamp(ay - dy * 22 - 6, 2, VH - 14));
+      const lx = snap(clamp(ax - dx * 22 - lw / 2, 2, VW - lw - 2));
+      const ly = snap(clamp(ay - dy * 22 - 6, 2, VH - 14));
       rect(ctx, lx, ly, lw, 11, 'rgba(5,7,14,0.82)');
       frameRect(ctx, lx, ly, lw, 11, blink ? c : '#27344c');
       F.draw(ctx, label, lx + lw / 2, ly + 2, { align: 'center', color: blink ? c : P.dim });

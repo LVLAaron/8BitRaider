@@ -9,6 +9,7 @@
   const F = window.Font;
   const A = window.Art;
   const W = D.WEAPONS;
+  const { S, snap } = window.HiRes;
   const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
   const fmt = (n) => String(Math.max(0, Math.floor(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const fmtTime = (s) => {
@@ -62,8 +63,7 @@
         c.fillRect(x, y, 1, 1);
       }
     }
-    miniCache[key] = cv;
-    return cv;
+    return (miniCache[key] = window.HiRes.refine(cv, Math.log2(S)));
   }
 
   function drawHelpOverlay(ctx) {
@@ -156,18 +156,18 @@
   }
 
   function drawMusicOverlay(ctx) {
-    const S = window.Sound;
+    const Snd = window.Sound;
     rect(ctx, 0, 0, VW, VH, 'rgba(4,6,13,0.8)');
     A.panel(ctx, 18, 8, 284, 164, { fill: '#101624', edge: P.edge });
     F.draw(ctx, 'MUSIC THEME', 28, 16, { scale: 2, color: P.gold, shadow: 1, outline: true, outlineColor: '#060912' });
-    const cur = S.THEMES[this.save.musicTheme] || S.THEMES.default;
+    const cur = Snd.THEMES[this.save.musicTheme] || Snd.THEMES.default;
     F.draw(ctx, 'NOW: ' + cur.name, 292, 21, { align: 'right', color: P.teal, shadow: 1 });
     rect(ctx, 28, 34, 264, 1, P.edge);
     rect(ctx, 28, 35, 264, 1, '#070a12');
 
-    for (let i = 0; i < S.THEME_ORDER.length && i < 4; i++) {
-      const id = S.THEME_ORDER[i];
-      const th = S.THEMES[id];
+    for (let i = 0; i < Snd.THEME_ORDER.length && i < 4; i++) {
+      const id = Snd.THEME_ORDER[i];
+      const th = Snd.THEMES[id];
       const active = id === this.save.musicTheme;
       const y = 40 + i * 28;
       const bid = 'theme' + i;
@@ -197,10 +197,10 @@
 
     draw() {
       const ctx = this.ctx;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.setTransform(S, 0, 0, S, 0, 0);
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
-      ctx.imageSmoothingEnabled = false;
+      ctx.imageSmoothingEnabled = true; // averages refined sprites down cleanly when rotated
       this.buttons = [];
       this.hoverId = null;
 
@@ -290,15 +290,15 @@
       const cx = x0 + w / 2, cy = y0 + h / 2;
       if (el.state === 'idle') {
         const sy = y0 + 7 + ((t * 11) % (h - 14));
-        rect(ctx, x0 + 7, Math.floor(sy), w - 14, 1, 'rgba(255,209,102,0.16)');
+        rect(ctx, x0 + 7, snap(sy), w - 14, 1, 'rgba(255,209,102,0.16)');
       } else if (el.state === 'incoming') {
         const pulse = 0.5 + 0.5 * Math.sin(t * 6);
         rect(ctx, x0 + 5, y0 + 5, w - 10, h - 10, 'rgba(246,164,58,' + (0.06 + 0.1 * pulse).toFixed(3) + ')');
         const rr = 8 + ((t * 24) % 28);
-        frameRect(ctx, Math.round(cx - rr), Math.round(cy - rr * 0.75), Math.round(rr * 2), Math.round(rr * 1.5),
+        frameRect(ctx, snap(cx - rr), snap(cy - rr * 0.75), snap(rr * 2), snap(rr * 1.5),
           'rgba(255,209,102,' + (0.55 * (1 - rr / 40)).toFixed(3) + ')');
         const sy = y0 + 7 + ((t * 26) % (h - 14));
-        rect(ctx, x0 + 7, Math.floor(sy), w - 14, 1, 'rgba(255,243,184,0.4)');
+        rect(ctx, x0 + 7, snap(sy), w - 14, 1, 'rgba(255,243,184,0.4)');
       } else {
         const pulse = 0.5 + 0.5 * Math.sin(t * 5);
         rect(ctx, x0 + 5, y0 + 5, w - 10, h - 10, 'rgba(123,214,107,' + (0.14 + 0.1 * pulse).toFixed(3) + ')');
@@ -307,7 +307,7 @@
           rect(ctx, x0 + 5 + Math.round((w - 10) * (1 - k)), y0 + 5, Math.round((w - 10) * k), h - 10, 'rgba(123,214,107,0.3)');
         }
         const rr = 30 - ((t * 18) % 22);
-        frameRect(ctx, Math.round(cx - rr), Math.round(cy - rr * 0.75), Math.round(rr * 2), Math.round(rr * 1.5),
+        frameRect(ctx, snap(cx - rr), snap(cy - rr * 0.75), snap(rr * 2), snap(rr * 1.5),
           'rgba(123,214,107,0.5)');
       }
     },
@@ -340,7 +340,7 @@
         for (let i = 0; i < 4; i++) {
           const u = (t * 0.55 + i * 0.25) % 1;
           const px = x0 + 8 + ((i * 17 + 5) % (w - 16));
-          rect(ctx, px, Math.floor(y0 + 6 - u * 24), 1, 3, 'rgba(160,255,150,' + (0.65 * (1 - u)).toFixed(3) + ')');
+          rect(ctx, px, snap(y0 + 6 - u * 24), 1, 3, 'rgba(160,255,150,' + (0.65 * (1 - u)).toFixed(3) + ')');
         }
       }
     },
@@ -355,14 +355,14 @@
         ox = (Math.sin(t * 97) + Math.sin(t * 53 + 1.3)) * 0.5 * sh;
         oy = (Math.sin(t * 83 + 0.7) + Math.sin(t * 61)) * 0.5 * sh;
       }
-      const cx = clamp(Math.round(cam.x + ox), 0, world.pxW - VW);
-      const cy = clamp(Math.round(cam.y + oy), 0, world.pxH - VH);
+      const cx = clamp(snap(cam.x + ox), 0, world.pxW - VW);
+      const cy = clamp(snap(cam.y + oy), 0, world.pxH - VH);
       rect(ctx, 0, 0, VW, VH, P.void);
 
       ctx.save();
       ctx.translate(-cx, -cy);
 
-      if (world.cache) ctx.drawImage(world.cache, 0, 0);
+      if (world.cache) ctx.drawImage(world.cache, 0, 0, world.pxW, world.pxH);
       this.drawScorches(ctx, r);
 
       // Water ripples.
@@ -371,7 +371,7 @@
         const sx = wx - cx, sy = wy - cy;
         if (sx < -16 || sy < -16 || sx > VW || sy > VH) continue;
         const sd = (wt.x * 7 + wt.y * 13) % 11;
-        const px = wx + 3 + ((sd * 5) % 9), py = wy + 3 + ((sd * 3) % 10) + Math.round(Math.sin(t * 1.6 + sd) * 1.2);
+        const px = wx + 3 + ((sd * 5) % 9), py = wy + 3 + ((sd * 3) % 10) + snap(Math.sin(t * 1.6 + sd) * 1.2);
         const a = 0.1 + 0.2 * (0.5 + 0.5 * Math.sin(t * 1.8 + sd * 1.7));
         rect(ctx, px, py, 5 - (sd % 2), 1, 'rgba(150,230,225,' + a.toFixed(3) + ')');
         if (sd % 3 === 0) rect(ctx, px + 7, py + 5, 3, 1, 'rgba(150,230,225,' + (a * 0.7).toFixed(3) + ')');
@@ -430,7 +430,7 @@
           if (!r.dead && p.muzzleFlash > 0) this.drawMuzzle(ctx, p, t);
           if (!r.dead && p.dashTime > 0) {
             const a = clamp(p.dashTime / 0.16, 0, 1);
-            frameRect(ctx, Math.round(p.x - 8), Math.round(p.y - 8), 16, 16, 'rgba(110,231,255,' + (0.55 * a).toFixed(3) + ')');
+            frameRect(ctx, snap(p.x - 8), snap(p.y - 8), 16, 16, 'rgba(110,231,255,' + (0.55 * a).toFixed(3) + ')');
           }
         }
       }
@@ -445,7 +445,7 @@
         const a = clamp(q.life / q.maxLife, 0, 1);
         ctx.globalAlpha = a;
         const s = q.size || 1;
-        const px = Math.round(q.x - s / 2), py = Math.round(q.y - s / 2);
+        const px = snap(q.x - s / 2), py = snap(q.y - s / 2);
         if (q.x - cx < -8 || q.y - cy < -8 || q.x - cx > VW + 8 || q.y - cy > VH + 8) continue;
         rect(ctx, px, py, s, s, q.color);
       }
@@ -462,7 +462,7 @@
       for (const f of r.floaters) {
         if (f.x - cx < -70 || f.x - cx > VW + 70 || f.y - cy < -16 || f.y - cy > VH + 20) continue;
         const a = clamp(f.life / (f.maxLife * 0.5), 0, 1);
-        F.draw(ctx, f.text, Math.round(f.x), Math.round(f.y), {
+        F.draw(ctx, f.text, f.x, f.y, {
           align: 'center', color: f.color, alpha: a, outline: true, outlineColor: '#05070d',
         });
       }
@@ -510,25 +510,24 @@
       const top = e.y - (e.type === 'sentinel' ? 15 : (e.type === 'wasp' ? 13 : 10));
       if (e.hp < e.maxHp) {
         const w = e.type === 'sentinel' ? 20 : 12;
-        const x = Math.round(e.x - w / 2), y = Math.round(top - 4);
+        const x = snap(e.x - w / 2), y = snap(top - 4);
         rect(ctx, x - 1, y - 1, w + 2, 4, '#05070d');
         rect(ctx, x, y, w, 2, '#3a2028');
-        rect(ctx, x, y, Math.max(1, Math.round(w * (e.hp / e.maxHp))), 2, e.type === 'sentinel' ? P.purple : P.red);
+        rect(ctx, x, y, Math.max(1, snap(w * (e.hp / e.maxHp))), 2, e.type === 'sentinel' ? P.purple : P.red);
       }
       if (e.state === 'alert' && e.alertTimer > 0) {
-        const bob = Math.round(Math.sin(t * 12 + e.seed) * 1.5);
-        const by = top - 16 + bob;
-        rect(ctx, Math.round(e.x) - 3, by - 1, 7, 11, '#05070d');
-        rect(ctx, Math.round(e.x) - 2, by, 5, 9, '#3b0f18');
-        F.draw(ctx, '!', Math.round(e.x), by + 1, { align: 'center', color: P.gold });
+        const by = snap(top - 16 + Math.sin(t * 12 + e.seed) * 1.5), ex = snap(e.x);
+        rect(ctx, ex - 3, by - 1, 7, 11, '#05070d');
+        rect(ctx, ex - 2, by, 5, 9, '#3b0f18');
+        F.draw(ctx, '!', ex + 0.5, by + 1, { align: 'center', color: P.gold });
       }
     },
 
     drawMuzzle(ctx, p, t) {
       const def = W[p.weaponId];
       const dist = (def ? def.muzzle : 12) + 4;
-      const mx = Math.round(p.x + Math.cos(p.muzzleAngle) * dist);
-      const my = Math.round(p.y + Math.sin(p.muzzleAngle) * dist);
+      const mx = snap(p.x + Math.cos(p.muzzleAngle) * dist);
+      const my = snap(p.y + Math.sin(p.muzzleAngle) * dist);
       const f = clamp(p.muzzleFlash / 0.055, 0, 1);
       ctx.save();
       ctx.translate(mx, my);
