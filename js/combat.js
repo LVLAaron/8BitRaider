@@ -9,11 +9,21 @@
   const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
   const rand = (a, b) => a + Math.random() * (b - a);
 
-  function angleLerp(a, b, t) {
+  /** Shortest signed turn from a to b. */
+  function angleDiff(a, b) {
     let d = b - a;
     while (d > Math.PI) d -= TAU;
     while (d < -Math.PI) d += TAU;
-    return a + d * t;
+    return d;
+  }
+
+  function angleLerp(a, b, t) {
+    return a + angleDiff(a, b) * t;
+  }
+
+  /** Turn from a towards b by at most `max` radians. */
+  function turnTowards(a, b, max) {
+    return a + clamp(angleDiff(a, b), -max, max);
   }
 
   Object.assign(window.Game.prototype, {
@@ -129,6 +139,7 @@
         angle: type === 'sentinel' ? Math.random() * TAU : Math.random() * TAU,
         aimAngle: 0, state: alerted ? 'alert' : 'idle', alertTimer: 0,
         cd: 0.35 + Math.random() * (def.cooldown || 0.8), hurt: 0, lunge: 0,
+        wind: 0, windKind: null, // attack being wound up, and seconds left
         spawnT: 0, deadTime: 0, stun: 0, alive: true, wave: !!opts.wave,
         walkPhase: Math.random() * TAU, seed: opts.seed == null ? Math.random() * 10 : opts.seed,
         orbitDir: Math.random() < 0.5 ? -1 : 1, orbitTimer: 1 + Math.random() * 2,
@@ -158,6 +169,22 @@
         if (!e.alive || e.state === 'alert') continue;
         if (Math.hypot(e.x - x, e.y - y) < radius) this.alertEnemy(e);
       }
+    },
+
+    startWindup(e, kind) {
+      e.wind = e.def.windup;
+      e.windKind = kind;
+    },
+
+    /** Count down a wound-up attack; returns its kind on the frame it strikes, otherwise null. */
+    stepWindup(e, dt) {
+      if (!e.windKind) return null;
+      e.wind -= dt;
+      if (e.wind > 0) return null;
+      const kind = e.windKind;
+      e.wind = 0;
+      e.windKind = null;
+      return kind;
     },
 
     moveEnemy(e, mvx, mvy, dt) {
@@ -227,7 +254,7 @@
         e.cd = Math.max(0, e.cd - dt);
         if (e.alertTimer > 0) e.alertTimer -= dt;
         if (e.lunge > 0) e.lunge -= dt;
-        if (e.stun > 0) { e.stun -= dt; continue; } // shocked: can't move or attack
+        if (e.stun > 0) { e.stun -= dt; e.wind = 0; e.windKind = null; continue; } // shocked: can't move or attack
 
         const def = e.def;
         const dx = p.x - e.x, dy = p.y - e.y;
@@ -270,10 +297,12 @@
         if (r.dead || r.extracted) continue;
 
         if (!los && dist > 330) {
+          e.wind = 0; e.windKind = null;
           e.state = 'idle'; e.homeX = e.x; e.homeY = e.y; e.wx = e.x; e.wy = e.y; e.wanderTimer = 1.2;
           continue;
         }
 
+        const strike = this.stepWindup(e, dt);
         if (e.type === 'scrapper') {
           if (los) { mvx = nx * def.speed; mvy = ny * def.speed; }
           else {
@@ -284,13 +313,17 @@
           const wob = Math.sin(r.t * 2.2 + e.seed * 3) * 8;
           mvx += -ny * wob; mvy += nx * wob;
           face = Math.atan2(dy, dx);
-          if (dist < def.touchRange + 2 && e.cd <= 0) {
+          if (strike) {
             e.cd = def.cooldown;
             e.lunge = 0.16;
-            this.damagePlayer(def.dmg, e.x, e.y, 'SCRAPPER');
             this.sfxAt('melee', e.x, e.y);
-            this.burst(p.x, p.y, 4, [P.orange, P.gold], { speed: [20, 60], life: [0.1, 0.25], size: 1 });
-            if (r.dead) return;
+            if (dist < def.reach && los) {
+              this.damagePlayer(def.dmg, e.x, e.y, 'SCRAPPER');
+              this.burst(p.x, p.y, 4, [P.orange, P.gold], { speed: [20, 60], life: [0.1, 0.25], size: 1 });
+              if (r.dead) return;
+            }
+          } else if (!e.windKind && dist < def.touchRange + 2 && e.cd <= 0) {
+            this.startWindup(e, 'melee');
           }
         } else if (e.type === 'wasp') {
           e.orbitTimer -= dt;
@@ -313,7 +346,9 @@
           }
           face = Math.atan2(dy, dx);
           e.aimAngle = face;
-          if (los && dist < def.range && e.cd <= 0) {
+          if (!e.windKind && !strike && los && dist < def.range && e.cd <= 0) {
+            this.startWindup(e, 'shot');
+          } else if (strike) {
             e.cd = def.cooldown + Math.random() * 0.45;
             e.lunge = 0.12;
             this.fireEnemyBullet(e, Math.atan2(dy, dx) + rand(-0.055, 0.055), def.bulletSpeed, def.dmg);
@@ -329,18 +364,25 @@
             mvx = -nx * def.speed * 0.4; mvy = -ny * def.speed * 0.4;
           }
           face = Math.atan2(dy, dx);
-          e.aimAngle = face;
-          if (dist < def.touchRange + 2 && e.cd <= 0) {
-            e.cd = 1.25;
+          if (strike === 'melee') {
+            e.cd = 1.6;
             e.lunge = 0.18;
-            this.damagePlayer(def.meleeDmg, e.x, e.y, 'SENTINEL SLAM');
             this.sfxAt('slam', e.x, e.y);
             r.cam.shake = Math.min(6.5, r.cam.shake + 2);
-            if (r.dead) return;
-          } else if (los && dist < def.range && e.cd <= 0) {
+            r.rings.push({ x: e.x, y: e.y, max: def.reach, color: def.color, life: 0.25, maxLife: 0.25 });
+            if (dist < def.reach && los) {
+              this.damagePlayer(def.meleeDmg, e.x, e.y, 'SENTINEL SLAM');
+              if (r.dead) return;
+            }
+          } else if (!e.windKind && !strike && e.cd <= 0) {
+            // The cannon is fixed forward, so it has to turn to face the player before firing.
+            if (dist < def.reach) this.startWindup(e, 'melee');
+            else if (los && dist < def.range && Math.abs(angleDiff(e.angle, face)) < 0.35) this.startWindup(e, 'shot');
+          }
+          if (strike === 'shot') {
             e.cd = def.cooldown + Math.random() * 0.35;
             e.lunge = 0.16;
-            const base = Math.atan2(dy, dx);
+            const base = e.angle;
             for (let bi = 0; bi < def.pellets; bi++) {
               const a = base + (bi - (def.pellets - 1) / 2) * def.spread + rand(-0.04, 0.04);
               this.fireEnemyBullet(e, a, def.bulletSpeed, def.dmg);
@@ -348,13 +390,19 @@
           }
         }
 
+        if (e.windKind) { mvx *= 0.15; mvy *= 0.15; }
         if (e.type === 'wasp') {
           e.x = clamp(e.x + mvx * dt, 12, world.pxW - 12);
           e.y = clamp(e.y + mvy * dt, 12, world.pxH - 12);
         } else {
           this.moveEnemy(e, mvx, mvy, dt);
         }
-        if (face != null) e.angle = angleLerp(e.angle, face, Math.min(1, dt * (e.type === 'sentinel' ? 3 : 8)));
+        if (def.turn) {
+          e.angle = turnTowards(e.angle, face, def.turn * (e.windKind ? 0.4 : 1) * dt);
+          e.aimAngle = e.angle;
+        } else if (face != null) {
+          e.angle = angleLerp(e.angle, face, Math.min(1, dt * 8));
+        }
         e.walkPhase += dt * (e.type === 'sentinel' ? 5 : (Math.hypot(mvx, mvy) > 2 ? 9 : 2));
       }
 
@@ -399,17 +447,28 @@
     damageEnemy(e, dmg, hx, hy, b) {
       if (!e.alive) return;
       const r = this.raid;
+      // Plating only matters for bullets: fire and lightning go straight through.
+      let plated = false, core = false;
+      if (e.def.plate && b && b.vx != null) {
+        core = Math.abs(angleDiff(e.angle, Math.atan2(b.vy, b.vx))) < e.def.coreArc;
+        plated = !core && !b.ignorePlate;
+        dmg *= core ? e.def.core : (plated ? e.def.plate : 1);
+        if (plated && !r.plateHint) {
+          r.plateHint = true;
+          this.addToast('ARMOR PLATING', 'SHOOT ITS BACK', P.purple, 4);
+        }
+      }
       const val = Math.max(1, Math.round(dmg));
       e.hp -= dmg;
-      e.hurt = 0.13;
+      e.hurt = plated ? 0 : 0.13; // only hits that bite make it flash
       if (e.state === 'idle') this.alertEnemy(e);
       r.stats.hits++;
-      this.addFloater(e.x + rand(-3, 3), e.y - e.r - 5, String(val), val >= 25 ? P.gold : '#fff3d0', 0.55);
+      this.addFloater(e.x + rand(-3, 3), e.y - e.r - 5, String(val), plated ? P.dim : (core || val >= 25 ? P.gold : '#fff3d0'), 0.55);
       this.burst(hx, hy, 3, [(b && b.color) || P.gold, '#ffffff', e.def.color], { speed: [18, 65], life: [0.1, 0.24], size: 1 });
       if (e.hp <= 0) {
         this.killEnemy(e);
       } else if (r.hitSfxCd <= 0) {
-        this.sfxAt('hit', hx, hy);
+        this.sfxAt(plated ? 'bullet_hit' : 'hit', hx, hy);
         r.hitSfxCd = 0.045;
       }
     },
@@ -431,7 +490,7 @@
 
       this.explode(e.x, e.y, big, e.def.color);
 
-      const base = e.type === 'scrapper' ? [5, 12] : (e.type === 'wasp' ? [8, 16] : [22, 38]);
+      const base = e.type === 'scrapper' ? [10, 20] : (e.type === 'wasp' ? [14, 26] : [40, 64]);
       if (Math.random() < 0.88 || big) {
         this.spawnLootPickup(e.x, e.y, {
           name: big ? 'ARC PLATING' : 'SCRAP METAL', min: base[0], max: base[1], color: big ? P.amber : '#b8c0cc',
@@ -439,10 +498,10 @@
       }
       if (big) {
         this.spawnLootPickup(e.x, e.y, this.rollItem(2), 0.34);
-        if (Math.random() < 0.6) this.spawnAmmoPickup(e.x, e.y, 0.4);
+        this.spawnAmmoPickup(e.x, e.y, 0.4);
       } else {
-        if (Math.random() < 0.2) this.spawnAmmoPickup(e.x, e.y, 0.32);
-        if (p.meds < p.maxMeds && Math.random() < 0.08) this.spawnMedPickup(e.x, e.y, 0.36);
+        if (Math.random() < 0.45) this.spawnAmmoPickup(e.x, e.y, 0.32);
+        if (p.meds < p.maxMeds && Math.random() < 0.15) this.spawnMedPickup(e.x, e.y, 0.36);
       }
     },
 

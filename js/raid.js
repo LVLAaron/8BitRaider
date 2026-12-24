@@ -209,7 +209,7 @@
           x: p.x + Math.cos(base) * def.muzzle, y: p.y + Math.sin(base) * def.muzzle,
           vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
           dmg: def.dmg * p.dmgMult, remaining: def.range, maxRange: def.range,
-          color: def.bulletColor, pierce: def.pierce, hitIds: [], defId: def.id,
+          color: def.bulletColor, pierce: def.pierce, ignorePlate: !!def.ignorePlate, hitIds: [], defId: def.id,
         });
       }
       p.bloom = Math.min(0.19, p.bloom + def.kick * 0.028);
@@ -506,13 +506,18 @@
 
     spawnWave(initial) {
       const r = this.raid, p = r.player, el = r.elevator;
-      let waveActive = 0;
-      for (const e of r.enemies) if (e.alive && e.wave) waveActive++;
-      if (waveActive >= 6) return;
-      const count = initial ? 2 : (el.timer > 14 ? 2 : 3);
+      const max = D.WAVES.maxAlive;
+      let waveActive = 0, sentinels = 0;
+      for (const e of r.enemies) {
+        if (!e.alive || !e.wave) continue;
+        waveActive++;
+        if (e.type === 'sentinel') sentinels++;
+      }
+      if (waveActive >= max) return;
+      const count = initial ? D.WAVES.first : 1;
       const pool = r.map.waveSpawns.map((s) => ({ x: s.x * T + T / 2, y: s.y * T + T / 2 }));
       let spawned = 0;
-      for (let i = 0; i < count && waveActive + spawned < 6; i++) {
+      for (let i = 0; i < count && waveActive + spawned < max; i++) {
         if (!pool.length) break;
         const far = pool.filter((c) => Math.hypot(c.x - p.x, c.y - p.y) > 95);
         const use = far.length ? far : pool;
@@ -521,12 +526,14 @@
         const roll = Math.random();
         let type = roll < 0.5 ? 'scrapper' : (roll < 0.83 ? 'wasp' : 'sentinel');
         if (initial && i === 0) type = 'scrapper';
+        if (type === 'sentinel' && sentinels >= D.WAVES.maxSentinels) type = 'wasp';
         // Sentinels are too wide for tight tiles: fall back to a scrapper if the slot is cramped.
         if (type === 'sentinel' && this.world.circleSolid(pick.x, pick.y, D.ENEMY_DEFS.sentinel.radius)) type = 'scrapper';
         const e = this.makeEnemy(type, pick.x, pick.y, { homeX: pick.x, homeY: pick.y, alerted: true, wave: true });
         e.spawnT = 0.4;
         e.cd = 0.55 + Math.random() * 0.7;
         r.enemies.push(e);
+        if (type === 'sentinel') sentinels++;
         spawned++;
         this.burst(pick.x, pick.y, 8, [P.red, P.amber, '#ffffff'], { speed: [10, 50], life: [0.25, 0.55], size: 1 });
         if (spawned === 1) this.sfxAt('alert', pick.x, pick.y);
@@ -542,7 +549,7 @@
         el.waveTimer -= dt;
         if (el.waveTimer <= 0) {
           this.spawnWave(el.waveCount === 0);
-          el.waveTimer = el.timer > 12 ? 4.2 : 3.6;
+          el.waveTimer = D.WAVES.every;
         }
         const sec = Math.max(0, Math.ceil(el.timer));
         if (sec !== el.ticks) {

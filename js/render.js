@@ -511,6 +511,21 @@
 
     drawEnemyMarks(ctx, e, t) {
       if (!e.alive) return;
+      if (e.windKind) {
+        // Winding up an attack: a slam marks its reach on the ground, everything else charges a glow.
+        const k = clamp(1 - e.wind / e.def.windup, 0, 1);
+        if (e.type === 'sentinel' && e.windKind === 'melee') {
+          for (let i = 0; i < 40; i++) {
+            const a = (i / 40) * Math.PI * 2;
+            rect(ctx, snap(e.x + Math.cos(a) * e.def.reach * k), snap(e.y + Math.sin(a) * e.def.reach * k), 1.5, 1.5, P.red);
+          }
+        } else {
+          const d = e.type === 'sentinel' ? 17 : 10, s = 1.5 + k * (e.type === 'sentinel' ? 4 : 3);
+          const x = snap(e.x + Math.cos(e.angle) * d - s / 2), y = snap(e.y + Math.sin(e.angle) * d - s / 2);
+          rect(ctx, x - 0.5, y - 0.5, s + 1, s + 1, P.red);
+          rect(ctx, x + 0.5, y + 0.5, Math.max(1, s - 1), Math.max(1, s - 1), k > 0.6 ? '#ffffff' : P.gold);
+        }
+      }
       const top = e.y - (e.type === 'sentinel' ? 15 : (e.type === 'wasp' ? 13 : 10));
       if (e.hp < e.maxHp) {
         const w = e.type === 'sentinel' ? 20 : 12;

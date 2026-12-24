@@ -444,7 +444,7 @@
       const weapons = this.buildRaidWeapons();
       const slot = weapons[0] ? 0 : 1;
       const player = {
-        x: map.spawn.x * T, y: map.spawn.y * T, angle: 0, r: 4.5, speed: 86,
+        x: map.spawn.x * T, y: map.spawn.y * T, angle: 0, r: 4.5, speed: D.PLAYER_SPEED,
         hp: maxHp, maxHp, stamina: 100, exhausted: false, sprinting: false,
         weapons, slot,
         meds: 2, maxMeds: 2, dmgMult, lootMult,

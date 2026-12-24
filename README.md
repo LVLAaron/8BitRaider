@@ -35,11 +35,11 @@ arrow keys, or the `<` `>` buttons above the menu; the last choice is remembered
 
 - **The Wasteland** (`SCRAP FIELDS // BALANCED`) - the original map. Drop in at the
   southwest Drop Zone and push north-east through Relay Outpost and the Scrapyard to
-  ARC Foundry and the elevator pad. 20 crates, 32 ARC machines, five zones.
+  ARC Foundry and the elevator pad. 20 crates, 21 ARC machines, five zones.
 - **Flooded Docks** (`TOXIC WATER // HIGH RISK`) - a second, fully separate 50x34
   layout. Drop in at the south-east South Quay, fight through the Container Yard or
   wade the Sluice Channel, cross the Toxic Basin bridges, and extract from the pad
-  in the north-east Cargo Terminal. 20 crates, 31 ARC machines, six zones
+  in the north-east Cargo Terminal. 20 crates, 21 ARC machines, six zones
   (Pump Station, Toxic Basin, Cargo Terminal, Container Yard, Sluice Channel,
   South Quay).
 
@@ -80,10 +80,13 @@ node -e "global.window={};require('./js/audio.js');console.log(window.Sound.vali
    machines. Weapon cases hand out a Longbolt, Scrap Cannon or Arc Carbine.
    With both slots full, the weapon you are holding is left on the ground in its place.
 3. **Fight or sneak** past ARC machines: Scrappers (melee rushers), Wasps (hovering
-   shooters) and Sentinels (triple-shot bruisers).
+   shooters) and Sentinels (triple-shot bruisers). There are few of them, but each one is
+   tough. Watch for the glow before an attack and step out of the way. A Sentinel's plating
+   halves bullet damage, so circle behind it and shoot the glowing core on its back, or
+   use a Longbolt, which ignores plating. Fire and lightning ignore it too.
 4. **Call the elevator** on the striped pad marked on your minimap (top-right ARC
    Foundry on the Wasteland, top-right Cargo Terminal on Flooded Docks). Hold out
-   for the 24 second countdown while reinforcement waves drop in.
+   for the 24 second countdown while reinforcements drop in, up to three at a time.
 5. **Extract**: once the elevator reads READY, stand on the pad to board.
    Your haul moves to your stash, along with the guns and gear you are carrying.
 6. **If you die**, the haul from that raid and the guns and gear you carried are lost - only your

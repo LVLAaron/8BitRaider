@@ -285,6 +285,11 @@
       R(ctx, -7, -3, 1, 1, hi); R(ctx, -7, 2, 1, 1, lo);
       R(ctx, 6, 2, 1, 1, hi);
     });
+    // Exposed power core at the back: the weak spot
+    const beat = Math.sin(t * 5 + (p.seed || 0)) > 0;
+    R(ctx, -12, -3, 4, 6, '#090c15');
+    R(ctx, -11.5, -2.5, 3, 5, beat ? '#e6b8ff' : '#c77dff');
+    R(ctx, -11, -1, 2, 2, '#ffffff');
 
     // Turret aims independently
     ctx.save();

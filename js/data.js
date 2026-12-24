@@ -44,9 +44,9 @@
     },
     rifle: {
       id: 'rifle', name: 'LONGBOLT', short: 'LONGBOLT', rarity: 'UNCOMMON', rarityColor: '#7bd66b',
-      mag: 6, reserve: 30, reserveMax: 48, dmg: 28, rate: 0.42, spread: 0.012, pellets: 1,
-      speed: 620, range: 360, reload: 1.45, auto: false, pierce: 2, kick: 2.2, muzzle: 17,
-      sfx: 'shoot_rifle', bulletColor: '#b6ff8a', desc: 'HIGH DAMAGE / PIERCES',
+      mag: 6, reserve: 30, reserveMax: 48, dmg: 44, rate: 0.42, spread: 0.012, pellets: 1,
+      speed: 620, range: 360, reload: 1.45, auto: false, pierce: 2, ignorePlate: true, kick: 2.2, muzzle: 17,
+      sfx: 'shoot_rifle', bulletColor: '#b6ff8a', desc: 'HIGH DAMAGE / BEATS ARMOR',
     },
     shotgun: {
       id: 'shotgun', name: 'SCRAP CANNON', short: 'CANNON', rarity: 'RARE', rarityColor: '#4cc9f0',
@@ -69,12 +69,12 @@
   const THROWABLES = {
     'VOLT GRENADE': {
       name: 'VOLT GRENADE', kind: 'shock', color: '#5cc8ff', min: 30, max: 45,
-      range: 150, cooldown: 0.6, radius: 38, impact: 85, burn: 32, tick: 0.25, duration: 2.5,
-      stun: 2, chains: 4, chainRange: 80, chain: 50,
+      range: 150, cooldown: 0.6, radius: 38, impact: 140, burn: 40, tick: 0.25, duration: 2.5,
+      stun: 2, chains: 4, chainRange: 80, chain: 90,
     },
     MOLOTOV: {
       name: 'MOLOTOV', kind: 'fire', color: '#ff7a2f', min: 30, max: 45, // loot value
-      range: 150, cooldown: 0.6, radius: 34, impact: 100, burn: 40, tick: 0.25, duration: 5,
+      range: 150, cooldown: 0.6, radius: 34, impact: 240, burn: 50, tick: 0.25, duration: 5,
     },
   };
 
@@ -143,21 +143,30 @@
     ],
   };
 
+  const PLAYER_SPEED = 76;
+
+  /*
+   * Machines are few but tough. Every attack has a `windup`: the machine nearly stops and glows
+   * before it strikes, and melee only lands if the player is still within `reach`.
+   * Sentinels turn slowly (`turn`, radians per second) and are plated: bullets do `plate` x damage
+   * from the front or sides and `core` x from behind (within `coreArc` radians of straight behind).
+   */
   // bodyGap: closest an enemy's centre can get to the player's. touchRange must stay at or above it.
   const ENEMY_DEFS = {
     scrapper: {
-      id: 'scrapper', name: 'SCRAPPER', hp: 24, speed: 64, radius: 5, dmg: 9, detect: 102,
-      bodyGap: 16, touchRange: 16, cooldown: 0.82, hover: false, score: 8, color: '#e8752a',
+      id: 'scrapper', name: 'SCRAPPER', hp: 140, speed: 48, radius: 5, dmg: 14, detect: 102,
+      bodyGap: 16, touchRange: 16, reach: 25, windup: 0.4, cooldown: 1.3, hover: false, score: 8, color: '#e8752a',
     },
     wasp: {
-      id: 'wasp', name: 'WASP', hp: 30, speed: 52, radius: 5, dmg: 8, detect: 122,
-      bodyGap: 16, keepMin: 46, keepMax: 88, range: 168, cooldown: 1.75, bulletSpeed: 132,
+      id: 'wasp', name: 'WASP', hp: 120, speed: 40, radius: 5, dmg: 12, detect: 122,
+      bodyGap: 16, keepMin: 46, keepMax: 88, range: 168, windup: 0.45, cooldown: 2.2, bulletSpeed: 118,
       hover: true, score: 12, color: '#ef4b4b',
     },
     sentinel: {
-      id: 'sentinel', name: 'SENTINEL', hp: 95, speed: 34, radius: 9, dmg: 8, detect: 138,
-      range: 152, cooldown: 2.1, bulletSpeed: 150, pellets: 3, spread: 0.2,
-      bodyGap: 21, touchRange: 21, meleeDmg: 16, hover: false, score: 28, color: '#c77dff',
+      id: 'sentinel', name: 'SENTINEL', hp: 480, speed: 27, radius: 9, dmg: 12, detect: 138,
+      turn: 0.9, plate: 0.5, core: 1.6, coreArc: 1.2,
+      range: 152, windup: 0.6, cooldown: 2.6, bulletSpeed: 132, pellets: 3, spread: 0.2,
+      bodyGap: 21, touchRange: 21, reach: 32, meleeDmg: 26, hover: false, score: 28, color: '#c77dff',
     },
   };
 
@@ -245,41 +254,30 @@
       enemySpawns: [
         // Approach / roads
         { type: 'scrapper', x: 16, y: 28 },
-        { type: 'scrapper', x: 14, y: 31 },
         { type: 'wasp', x: 14, y: 25 },
         // Scrapyard
         { type: 'scrapper', x: 22, y: 23 },
         { type: 'scrapper', x: 28, y: 24 },
         { type: 'scrapper', x: 32, y: 26 },
-        { type: 'scrapper', x: 22, y: 27 },
-        { type: 'scrapper', x: 38, y: 26 },
-        { type: 'wasp', x: 30, y: 23 },
         { type: 'wasp', x: 36, y: 25 },
         // Relay Outpost
         { type: 'scrapper', x: 12, y: 9 },
         { type: 'scrapper', x: 21, y: 12 },
         { type: 'wasp', x: 19, y: 10 },
-        { type: 'wasp', x: 13, y: 13 },
         { type: 'sentinel', x: 20, y: 9 },
         // Toxic Marsh
         { type: 'wasp', x: 48, y: 23 },
         { type: 'wasp', x: 44, y: 25 },
-        { type: 'wasp', x: 41, y: 22 },
         { type: 'scrapper', x: 43, y: 28 },
-        { type: 'scrapper', x: 42, y: 30 },
         // ARC Foundry
         { type: 'sentinel', x: 37, y: 9 },
         { type: 'sentinel', x: 44, y: 9 },
         { type: 'wasp', x: 42, y: 7 },
-        { type: 'wasp', x: 35, y: 12 },
-        { type: 'wasp', x: 42, y: 4 },
         { type: 'scrapper', x: 40, y: 8 },
-        { type: 'scrapper', x: 45, y: 12 },
         { type: 'scrapper', x: 32, y: 12 },
         // Outside Foundry
         { type: 'scrapper', x: 30, y: 16 },
         { type: 'wasp', x: 39, y: 17 },
-        { type: 'scrapper', x: 34, y: 20 },
         { type: 'scrapper', x: 12, y: 18 },
       ],
       // Reinforcements that arrive once the elevator is called.
@@ -373,25 +371,18 @@
       enemySpawns: [
         // South Quay
         { type: 'scrapper', x: 37, y: 26 },
-        { type: 'scrapper', x: 36, y: 30 },
         { type: 'wasp', x: 40, y: 21 },
         // Sluice Channel
         { type: 'wasp', x: 5, y: 18 },
         { type: 'wasp', x: 5, y: 28 },
         { type: 'scrapper', x: 5, y: 20 },
-        { type: 'scrapper', x: 5, y: 27 },
-        { type: 'scrapper', x: 3, y: 21 },
         // Container Yard
-        { type: 'scrapper', x: 14, y: 16 },
         { type: 'scrapper', x: 20, y: 17 },
         { type: 'scrapper', x: 27, y: 20 },
         { type: 'scrapper', x: 19, y: 25 },
-        { type: 'scrapper', x: 28, y: 25 },
-        { type: 'wasp', x: 22, y: 21 },
         { type: 'wasp', x: 29, y: 25 },
         // Toxic Basin
         { type: 'wasp', x: 17, y: 6 },
-        { type: 'wasp', x: 24, y: 11 },
         { type: 'wasp', x: 31, y: 6 },
         { type: 'sentinel', x: 25, y: 6 },
         // Cargo Terminal
@@ -399,15 +390,12 @@
         { type: 'sentinel', x: 45, y: 13 },
         { type: 'wasp', x: 37, y: 8 },
         { type: 'wasp', x: 42, y: 9 },
-        { type: 'wasp', x: 42, y: 5 },
         { type: 'scrapper', x: 36, y: 10 },
         { type: 'scrapper', x: 41, y: 12 },
-        { type: 'scrapper', x: 46, y: 9 },
         // Pump Station
         { type: 'sentinel', x: 6, y: 10 },
         { type: 'wasp', x: 7, y: 3 },
         { type: 'scrapper', x: 10, y: 8 },
-        { type: 'scrapper', x: 13, y: 12 },
       ],
       waveSpawns: [
         { x: 5, y: 14 }, { x: 7, y: 14 }, { x: 9, y: 14 }, { x: 11, y: 14 },
@@ -428,9 +416,11 @@
   ];
 
   const ELEVATOR_TIME = 24;
+  // Reinforcements while the elevator is coming: `first` arrive at once, then one every `every` seconds.
+  const WAVES = { first: 2, every: 6.5, maxAlive: 3, maxSentinels: 1 };
 
   window.GameData = {
     VIEW_W, VIEW_H, RES, TILE, PLAYER_HP_MULT, START_AMMO_MULT, PAL, WEAPONS, WEAPON_IDS, FREE_WEAPON, GEAR_SLOTS, THROWABLES, VAULT, UPGRADES, ITEMS, ENEMY_DEFS,
-    MAPS, ELEVATOR_TIME,
+    MAPS, ELEVATOR_TIME, WAVES, PLAYER_SPEED,
   };
 })();
