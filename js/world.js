@@ -363,6 +363,7 @@
       if (this.rows.length !== this.h) throw new Error('Map height mismatch');
       this.grid = [];
       this.solid = new Uint8Array(this.w * this.h);
+      this.tall = new Uint8Array(this.w * this.h); // blocks sight, shots and fliers: solid, except water
       this.waterTiles = [];
       this.lamps = []; // glowing warning lights on pipes
       this.flow = null;
@@ -374,6 +375,7 @@
           const ch = row[x];
           this.grid.push(ch);
           if (SOLID.has(ch)) this.solid[y * this.w + x] = 1;
+          if (SOLID.has(ch) && ch !== '~') this.tall[y * this.w + x] = 1;
           if (ch === '~') this.waterTiles.push({ x, y });
           if (ch === 'p') this.lamps.push({ x: x * TILE + 9, y: y * TILE + 8, color: pipeLight(x, y) });
         }
@@ -388,25 +390,30 @@
       return this.grid[row * this.w + col];
     }
 
-    solidTile(col, row) {
+    solidTile(col, row, grid = this.solid) {
       if (col < 0 || row < 0 || col >= this.w || row >= this.h) return true;
-      return this.solid[row * this.w + col] === 1;
+      return grid[row * this.w + col] === 1;
     }
 
-    solidPixel(px, py) {
-      return this.solidTile(Math.floor(px / TILE), Math.floor(py / TILE));
+    solidPixel(px, py, grid) {
+      return this.solidTile(Math.floor(px / TILE), Math.floor(py / TILE), grid);
+    }
+
+    /** Is this point inside something that stops sight and shots? Water does not. */
+    tallPixel(px, py) {
+      return this.solidPixel(px, py, this.tall);
     }
 
     isPadTile(col, row) {
       return this.tile(col, row) === 'x';
     }
 
-    circleSolid(cx, cy, r) {
+    circleSolid(cx, cy, r, grid = this.solid) {
       const c0 = Math.floor((cx - r) / TILE), c1 = Math.floor((cx + r) / TILE);
       const r0 = Math.floor((cy - r) / TILE), r1 = Math.floor((cy + r) / TILE);
       for (let ry = r0; ry <= r1; ry++) {
         for (let rx = c0; rx <= c1; rx++) {
-          if (!this.solidTile(rx, ry)) continue;
+          if (!this.solidTile(rx, ry, grid)) continue;
           const nx = Math.max(rx * TILE, Math.min(cx, rx * TILE + TILE));
           const ny = Math.max(ry * TILE, Math.min(cy, ry * TILE + TILE));
           const dx = cx - nx, dy = cy - ny;
@@ -417,22 +424,32 @@
     }
 
     /** Moves a circle with axis-separated collision. Mutates entity x/y. Returns {hitX, hitY}. */
-    moveCircle(ent, dx, dy, r) {
+    moveCircle(ent, dx, dy, r, grid) {
       let hitX = false, hitY = false;
       if (dx !== 0) {
         const nx = ent.x + dx;
-        if (!this.circleSolid(nx, ent.y, r)) ent.x = nx;
+        if (!this.circleSolid(nx, ent.y, r, grid)) ent.x = nx;
         else hitX = true;
       }
       if (dy !== 0) {
         const ny = ent.y + dy;
-        if (!this.circleSolid(ent.x, ny, r)) ent.y = ny;
+        if (!this.circleSolid(ent.x, ny, r, grid)) ent.y = ny;
         else hitY = true;
       }
       return { hitX, hitY };
     }
 
+    /** Can something at one point see or shoot the other? */
     lineOfSight(x1, y1, x2, y2) {
+      return this.lineClear(x1, y1, x2, y2, this.tall);
+    }
+
+    /** Can something walk straight from one point to the other? Water is in the way here. */
+    clearPath(x1, y1, x2, y2) {
+      return this.lineClear(x1, y1, x2, y2, this.solid);
+    }
+
+    lineClear(x1, y1, x2, y2, grid) {
       const dx = x2 - x1, dy = y2 - y1;
       const dist = Math.hypot(dx, dy);
       if (dist < 1) return true;
@@ -440,7 +457,7 @@
       for (let i = 1; i < steps; i++) {
         const t = i / steps;
         const px = x1 + dx * t, py = y1 + dy * t;
-        if (this.solidPixel(px, py)) return false;
+        if (this.solidPixel(px, py, grid)) return false;
       }
       return true;
     }

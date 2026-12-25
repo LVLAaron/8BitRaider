@@ -368,7 +368,7 @@
         align: 'center', color: P.dim, shadow: 1,
       });
 
-      const b1 = this.addButton('resRedeploy', 46, 152, 104, 16, () => this.startRaid());
+      const b1 = this.addButton('resRedeploy', 46, 152, 104, 16, () => this.redeploy());
       const hov1 = this.hoverId === b1.id;
       const b2 = this.addButton('resHub', 158, 152, 116, 16, () => this.returnToMenu());
       const hov2 = this.hoverId === b2.id;

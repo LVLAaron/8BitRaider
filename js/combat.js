@@ -189,17 +189,12 @@
 
     moveEnemy(e, mvx, mvy, dt) {
       if (mvx === 0 && mvy === 0) return;
-      this.world.moveCircle(e, mvx * dt, mvy * dt, e.r);
+      this.world.moveCircle(e, mvx * dt, mvy * dt, e.r, e.def.hover ? this.world.tall : this.world.solid);
     },
 
     nudgeEnemy(e, dx, dy) {
       const w = this.world;
-      if (e.type === 'wasp') {
-        e.x = clamp(e.x + dx, 12, w.pxW - 12);
-        e.y = clamp(e.y + dy, 12, w.pxH - 12);
-      } else {
-        w.moveCircle(e, dx, dy, e.r);
-      }
+      w.moveCircle(e, dx, dy, e.r, e.def.hover ? w.tall : w.solid);
     },
 
     /**
@@ -261,6 +256,7 @@
         const dist = Math.hypot(dx, dy) || 0.001;
         const nx = dx / dist, ny = dy / dist;
         const los = world.lineOfSight(e.x, e.y, p.x, p.y);
+        const walk = los && world.clearPath(e.x, e.y, p.x, p.y);
         let mvx = 0, mvy = 0, face = null;
 
         if (e.state === 'idle') {
@@ -304,7 +300,7 @@
 
         const strike = this.stepWindup(e, dt);
         if (e.type === 'scrapper') {
-          if (los) { mvx = nx * def.speed; mvy = ny * def.speed; }
+          if (walk) { mvx = nx * def.speed; mvy = ny * def.speed; }
           else {
             const f = world.flowStep(e.x, e.y);
             if (f) { mvx = f.x * def.speed; mvy = f.y * def.speed; }
@@ -317,7 +313,7 @@
             e.cd = def.cooldown;
             e.lunge = 0.16;
             this.sfxAt('melee', e.x, e.y);
-            if (dist < def.reach && los) {
+            if (dist < def.reach && walk) {
               this.damagePlayer(def.dmg, e.x, e.y, 'SCRAPPER');
               this.burst(p.x, p.y, 4, [P.orange, P.gold], { speed: [20, 60], life: [0.1, 0.25], size: 1 });
               if (r.dead) return;
@@ -354,7 +350,7 @@
             this.fireEnemyBullet(e, Math.atan2(dy, dx) + rand(-0.055, 0.055), def.bulletSpeed, def.dmg);
           }
         } else if (e.type === 'sentinel') {
-          if (!los) {
+          if (!walk) {
             const f = world.flowStep(e.x, e.y);
             if (f) { mvx = f.x * def.speed; mvy = f.y * def.speed; }
             else { mvx = nx * def.speed * 0.4; mvy = ny * def.speed * 0.4; }
@@ -370,7 +366,7 @@
             this.sfxAt('slam', e.x, e.y);
             r.cam.shake = Math.min(6.5, r.cam.shake + 2);
             r.rings.push({ x: e.x, y: e.y, max: def.reach, color: def.color, life: 0.25, maxLife: 0.25 });
-            if (dist < def.reach && los) {
+            if (dist < def.reach && walk) {
               this.damagePlayer(def.meleeDmg, e.x, e.y, 'SENTINEL SLAM');
               if (r.dead) return;
             }
@@ -391,12 +387,7 @@
         }
 
         if (e.windKind) { mvx *= 0.15; mvy *= 0.15; }
-        if (e.type === 'wasp') {
-          e.x = clamp(e.x + mvx * dt, 12, world.pxW - 12);
-          e.y = clamp(e.y + mvy * dt, 12, world.pxH - 12);
-        } else {
-          this.moveEnemy(e, mvx, mvy, dt);
-        }
+        this.moveEnemy(e, mvx, mvy, dt);
         if (def.turn) {
           e.angle = turnTowards(e.angle, face, def.turn * (e.windKind ? 0.4 : 1) * dt);
           e.aimAngle = e.angle;
@@ -462,7 +453,11 @@
       e.hp -= dmg;
       e.hurt = plated ? 0 : 0.13; // only hits that bite make it flash
       if (e.state === 'idle') this.alertEnemy(e);
-      r.stats.hits++;
+      // Each round counts once, however many it pierces. Fire and lightning aren't rounds.
+      if (b && b.vx != null && !b.counted) {
+        b.counted = true;
+        r.stats.hits++;
+      }
       this.addFloater(e.x + rand(-3, 3), e.y - e.r - 5, String(val), plated ? P.dim : (core || val >= 25 ? P.gold : '#fff3d0'), 0.55);
       this.burst(hx, hy, 3, [(b && b.color) || P.gold, '#ffffff', e.def.color], { speed: [18, 65], life: [0.1, 0.24], size: 1 });
       if (e.hp <= 0) {
@@ -552,7 +547,7 @@
         for (let s = 0; s < steps && !dead; s++) {
           b.x += (b.vx * dt) / steps;
           b.y += (b.vy * dt) / steps;
-          if (b.x < 0 || b.y < 0 || b.x >= world.pxW || b.y >= world.pxH || world.solidPixel(b.x, b.y)) {
+          if (b.x < 0 || b.y < 0 || b.x >= world.pxW || b.y >= world.pxH || world.tallPixel(b.x, b.y)) {
             this.burst(b.x, b.y, 3, [b.color, '#ffffff', P.faint], { speed: [15, 55], life: [0.08, 0.2], size: 1 });
             if (r.hitSfxCd <= 0) {
               this.sfxAt('bullet_hit', b.x, b.y);
@@ -594,7 +589,7 @@
         for (let s = 0; s < steps && !dead; s++) {
           b.x += (b.vx * dt) / steps;
           b.y += (b.vy * dt) / steps;
-          if (b.x < 0 || b.y < 0 || b.x >= world.pxW || b.y >= world.pxH || world.solidPixel(b.x, b.y)) {
+          if (b.x < 0 || b.y < 0 || b.x >= world.pxW || b.y >= world.pxH || world.tallPixel(b.x, b.y)) {
             this.burst(b.x, b.y, 3, [P.red, P.gold, '#ffffff'], { speed: [12, 45], life: [0.08, 0.2], size: 1 });
             dead = true;
             break;

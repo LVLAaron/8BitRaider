@@ -382,8 +382,14 @@
       return true;
     },
 
+    /** Is this gun already carried, or lying on the ground waiting to be picked up? */
+    hasGun(id) {
+      const r = this.raid;
+      return r.player.weapons.some((w) => w && w.id === id) || r.weaponPickups.some((w) => w.id === id);
+    },
+
     openVault(crate) {
-      const r = this.raid, p = r.player;
+      const r = this.raid;
       if (!this.spendGear('key', crate.key)) {
         this.addFloater(crate.x, crate.y - 14, 'LOCKED', P.red, 0.9);
         this.audio.sfx('deny');
@@ -399,15 +405,25 @@
       this.addFloater(crate.x, crate.y - 14, 'VAULT OPENED', P.gold, 1.2);
 
       const V = D.VAULT;
-      const free = V.guns.filter((id) => !p.weapons.some((w) => w && w.id === id));
+      const free = V.guns.filter((id) => !this.hasGun(id));
       const wid = free.length ? free[Math.floor(Math.random() * free.length)] : V.fallbackGun;
-      const def = WEAPONS[wid];
-      r.weaponPickups.push({ x: crate.x, y: crate.y, id: wid, def, color: def.rarityColor, spawnT: 0.3 });
+      if (this.hasGun(wid)) this.spawnWeaponParts(crate, 0.3);
+      else {
+        const def = WEAPONS[wid];
+        r.weaponPickups.push({ x: crate.x, y: crate.y, id: wid, def, color: def.rarityColor, spawnT: 0.3 });
+      }
       V.loot.forEach((name, i) => {
         this.spawnLootPickup(crate.x, crate.y, D.ITEMS[3].find((it) => it.name === name), 0.28 + i * 0.045);
       });
       V.throwables.forEach((name, i) => this.spawnLootPickup(crate.x, crate.y, D.THROWABLES[name], 0.5 + i * 0.045));
       this.spawnAmmoPickup(crate.x, crate.y, 0.66);
+    },
+
+    /** What a gun turns into when you already have that one. */
+    spawnWeaponParts(crate, delay) {
+      this.spawnLootPickup(crate.x, crate.y, {
+        name: 'WEAPON PARTS', min: 65 + (crate.tier - 2) * 35, max: 95 + (crate.tier - 2) * 55, color: P.gold,
+      }, delay);
     },
 
     openCrate(crate) {
@@ -427,11 +443,8 @@
       if (crate.kind === 'weapon') {
         const wid = this.rollWeapon(crate.tier);
         const def = WEAPONS[wid];
-        const owned = p.weapons.some((w) => w && w.id === wid);
-        if (owned) {
-          this.spawnLootPickup(crate.x, crate.y, {
-            name: 'WEAPON PARTS', min: 65 + (crate.tier - 2) * 35, max: 95 + (crate.tier - 2) * 55, color: P.gold,
-          }, 0.3);
+        if (this.hasGun(wid)) {
+          this.spawnWeaponParts(crate, 0.3);
         } else {
           r.weaponPickups.push({ x: crate.x, y: crate.y, id: wid, def, color: def.rarityColor, spawnT: 0.3 });
         }
@@ -581,6 +594,12 @@
       if (r.extracted) return;
       r.extracted = true;
       r.extractedTimer = 0;
+      // Made it out: a reload during the ride up only costs what was used or left behind.
+      this.save.pending = {
+        guns: r.brought.filter((id) => !p.weapons.some((w) => w && w.id === id)),
+        gear: Object.values(r.gear).filter((g) => g && g.count < g.packed).map((g) => ({ name: g.name, count: g.packed - g.count })),
+      };
+      this.writeSave();
       r.whiteFlash = 0.9;
       r.cam.shake = 3;
       this.audio.sfx('extract');

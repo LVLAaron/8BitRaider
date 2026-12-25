@@ -55,6 +55,17 @@
       return kept;
     },
 
+    /** Apply the loss from a raid that never ended (page closed or reloaded). */
+    forfeitPending() {
+      const lost = this.save.pending;
+      if (!lost) return;
+      const owned = this.save.weapons;
+      for (const id of lost.guns) owned[id] = Math.max(0, (owned[id] || 0) - 1);
+      for (const g of lost.gear) this.takeFromStash(g.name, g.count);
+      this.save.pending = null;
+      this.fixLoadout();
+    },
+
     /* ---------------- gear: throwable and key, taken from the stash ---------------- */
 
     /** How many of a stash item are packed in the loadout (and so held back from selling). */

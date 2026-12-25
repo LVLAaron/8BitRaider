@@ -57,7 +57,7 @@
       let dist = 0;
       while (dist < want) {
         const next = Math.min(want, dist + 3);
-        if (this.world.circleSolid(p.x + Math.cos(a) * next, p.y + Math.sin(a) * next, 2)) break;
+        if (this.world.circleSolid(p.x + Math.cos(a) * next, p.y + Math.sin(a) * next, 2, this.world.tall)) break;
         dist = next;
       }
       r.thrown.push({
@@ -104,7 +104,7 @@
 
     landThrown(x, y, def) {
       const r = this.raid;
-      const f = { x, y, def, life: def.duration, tick: def.tick, seed: Math.random() * 100 };
+      const f = { x, y, def, life: def.duration, tick: def.tick, seed: Math.random() * 100, stunned: new Set() };
       r.fires.push(f);
       if (def.kind === 'shock') { this.shockBlast(f); return; }
       this.explode(x, y, true, P.orange);
@@ -141,8 +141,7 @@
       this.addFlash(x, y, 120, '#8fdcff', 0.45);
       r.rings.push({ x, y, max: def.radius + 6, color: def.color, life: 0.38, maxLife: 0.38 });
       r.rings.push({ x, y, max: def.radius * 0.6, color: '#b8ecff', life: 0.24, maxLife: 0.24 });
-      r.scorches.push({ x: snap(x), y: snap(y), radius: 11 });
-      if (r.scorches.length > 40) r.scorches.shift();
+      this.addScorch(x, y, 11);
       this.camShake(3.2);
       this.sfxAt('shock', x, y);
       this.burst(x, y, 34, SPARKS, { speed: [40, 170], life: [0.2, 0.6], size: 1, drag: 3 });
@@ -166,7 +165,7 @@
         if (!next) break;
         this.addBolt(from.x, from.y, next.x, next.y, 0.4, 3);
         hit.push(next);
-        this.hurtByGear(next, def, def.chain);
+        this.hurtByGear(next, f, def.chain);
         from = next;
       }
     },
@@ -181,12 +180,14 @@
       if (Math.random() < 0.2) this.sfxAt('zap', f.x, f.y);
     },
 
-    /** Damage from a throwable: stuns if it is a shock type, and doesn't count towards accuracy. */
-    hurtByGear(e, def, dmg) {
-      const stats = this.raid.stats, hits = stats.hits;
+    /** Damage from a throwable. A shock type stuns each machine once per throw. */
+    hurtByGear(e, f, dmg) {
+      const def = f.def;
       this.damageEnemy(e, dmg, e.x, e.y, { color: def.color });
-      stats.hits = hits;
-      if (def.stun && e.alive) e.stun = Math.max(e.stun, def.stun);
+      if (def.stun && e.alive && !f.stunned.has(e)) {
+        f.stunned.add(e);
+        e.stun = Math.max(e.stun, def.stun);
+      }
     },
 
     /** Damage every machine standing in a fire. Walls block it, and it never hurts the player.
@@ -197,7 +198,7 @@
         if (!e.alive || e.spawnT > 0) continue;
         if (Math.hypot(e.x - f.x, e.y - f.y) > f.def.radius + e.r) continue;
         if (!this.world.lineOfSight(f.x, f.y, e.x, e.y)) continue;
-        this.hurtByGear(e, f.def, dmg);
+        this.hurtByGear(e, f, dmg);
         hit.push(e);
       }
       return hit;

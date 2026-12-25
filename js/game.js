@@ -8,6 +8,7 @@
   const VW = D.VIEW_W, VH = D.VIEW_H;
   const SAVE_KEY = 'eight-bit-raider-save-v1';
   const MENU_COUNT = 6;
+  const REDEPLOY_DELAY = 1; // seconds the results screen stays up before it can be skipped into a raid
   const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
 
   function defaultSave() {
@@ -19,6 +20,7 @@
       weapons: {}, // weapon id -> how many are owned (the free weapon is never stored)
       loadout: [D.FREE_WEAPON, null],
       gear: { throwable: null, key: null }, // stash item name picked for each gear slot
+      pending: null, // what the raid in progress stands to lose: { guns: [id], gear: [{ name, count }] }
     };
   }
 
@@ -27,6 +29,7 @@
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
       this.save = this.loadSave();
+      this.forfeitPending(); // the page closed mid-raid last time
       const savedMap = D.MAPS.findIndex((m) => m.id === this.save.mapId);
       this.mapIndex = savedMap >= 0 ? savedMap : 0;
       this.currentMap = D.MAPS[this.mapIndex];
@@ -96,6 +99,14 @@
           for (const g of D.GEAR_SLOTS) {
             const name = o.gear ? o.gear[g.id] : null;
             if (g.items.some((it) => it.name === name)) s.gear[g.id] = name;
+          }
+          if (o.pending && typeof o.pending === 'object') {
+            const guns = Array.isArray(o.pending.guns) ? o.pending.guns : [];
+            const gear = Array.isArray(o.pending.gear) ? o.pending.gear : [];
+            s.pending = {
+              guns: guns.filter((id) => D.WEAPON_IDS.includes(id) && id !== D.FREE_WEAPON),
+              gear: gear.filter((g) => g && typeof g.name === 'string' && g.count >= 1),
+            };
           }
           if (o.upgrades) {
             for (const id of Object.keys(s.upgrades)) {
@@ -353,6 +364,7 @@
         this.save.kills = (this.save.kills || 0) + this.raid.kills;
         this.settleWeapons(false);
         this.settleGear(false);
+        this.save.pending = null;
         this.writeSave();
       }
       this.state = 'menu';
@@ -388,8 +400,14 @@
     }
 
     resultsKey(code) {
-      if (code === 'Enter' || code === 'Space' || code === 'KeyR') { this.audio.sfx('ui_select'); this.startRaid(); }
+      if (code === 'Enter' || code === 'Space' || code === 'KeyR') this.redeploy();
       else if (code === 'Escape') this.returnToMenu();
+    }
+
+    redeploy() {
+      // Dash and reload also redeploy, so ignore presses still coming in from the raid.
+      if (!this.results || this.time - this.results.shownAt < REDEPLOY_DELAY) return;
+      this.startRaid();
     }
 
     raidKey(code) {
@@ -439,9 +457,17 @@
       const lootMult = 1 + 0.12 * (up.scavenger || 0);
 
       this.save.raids = (this.save.raids || 0) + 1;
-      this.writeSave();
 
       const weapons = this.buildRaidWeapons();
+      const brought = weapons.filter((w) => w && w.id !== D.FREE_WEAPON).map((w) => w.id);
+      const gear = this.buildRaidGear();
+      // Saved up front, so closing the page mid-raid loses these the same way dying does.
+      this.save.pending = {
+        guns: brought,
+        gear: Object.values(gear).filter(Boolean).map((g) => ({ name: g.name, count: g.packed })),
+      };
+      this.writeSave();
+
       const slot = weapons[0] ? 0 : 1;
       const player = {
         x: map.spawn.x * T, y: map.spawn.y * T, angle: 0, r: 4.5, speed: D.PLAYER_SPEED,
@@ -477,8 +503,8 @@
 
       const r = {
         map, t: 0, elapsed: 0, kills: 0, haul: 0, loot: [],
-        brought: weapons.filter((w) => w && w.id !== D.FREE_WEAPON).map((w) => w.id),
-        gear: this.buildRaidGear(),
+        brought,
+        gear,
         player, enemies, crates, weaponPickups: [],
         bullets: [], eBullets: [], thrown: [], fires: [], bolts: [], throwCd: 0, throwPick: null, pickups: [], particles: [], floaters: [],
         flashes: [], rings: [], scorches: [],
@@ -517,6 +543,7 @@
       }
       this.save.kills = (this.save.kills || 0) + r.kills;
       const guns = this.settleWeapons(extracted);
+      this.save.pending = null;
       this.writeSave();
 
       const items = r.loot.slice().sort((a, b) => b.value - a.value);
@@ -524,6 +551,7 @@
       const map = r.map || this.getMap();
       for (const z of map.zones) if (z.id === r.zoneId) zoneName = z.name;
       this.results = {
+        shownAt: this.time,
         extracted, guns, gearLost: !extracted && this.hasRaidGear(), haul: extracted ? haul : 0, lost: extracted ? 0 : haul,
         newBest: extracted && haul > 0 && haul > prevBest,
         salvage: this.save.salvage, stash: this.getStashValue(), best: this.save.bestHaul, kills: r.kills, time: r.elapsed,

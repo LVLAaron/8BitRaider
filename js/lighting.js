@@ -74,13 +74,20 @@
       if (r.flashes.length > 24) r.flashes.shift();
     },
 
+    /** Burn mark on the ground; water doesn't take one. */
+    addScorch(x, y, radius) {
+      const r = this.raid;
+      if (this.world.solidPixel(x, y)) return;
+      r.scorches.push({ x: snap(x), y: snap(y), radius });
+      if (r.scorches.length > 40) r.scorches.shift();
+    },
+
     explode(x, y, big, color) {
       const r = this.raid;
       if (!r) return;
       this.addFlash(x, y, big ? 88 : 56, P.gold, big ? 0.42 : 0.26);
       r.rings.push({ x, y, max: big ? 30 : 17, color, life: big ? 0.36 : 0.26, maxLife: big ? 0.36 : 0.26 });
-      r.scorches.push({ x: snap(x), y: snap(y), radius: big ? 11 : 6 });
-      if (r.scorches.length > 40) r.scorches.shift();
+      this.addScorch(x, y, big ? 11 : 6);
       // Rising smoke, then slow embers.
       this.burst(x, y - 2, big ? 14 : 6, ['#2b303b', '#3b414e', '#4b5160'], {
         speed: [4, big ? 26 : 16], life: [0.6, big ? 1.5 : 1.0], size: big ? 4 : 3, gravity: -16, drag: 1.4,

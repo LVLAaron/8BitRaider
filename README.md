@@ -91,7 +91,8 @@ node -e "global.window={};require('./js/audio.js');console.log(window.Sound.vali
    Your haul moves to your stash, along with the guns and gear you are carrying.
 6. **If you die**, the haul from that raid and the guns and gear you carried are lost - only your
    kill count stays.
-   Abandoning a raid works the same way.
+   Abandoning a raid works the same way. Closing or reloading the page mid-raid also costs you
+   the guns and gear you took in.
 
 Extracted items stay in the **Stash** on the hub, which has no size limit, until you
 sell them for salvage, one stack at a time or all at once.
