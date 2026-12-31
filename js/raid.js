@@ -222,13 +222,18 @@
       this.burst(mx, my, def.pellets > 1 ? 6 : 2, [def.bulletColor, '#ffffff', P.gold], {
         speed: [35, 100], life: [0.06, 0.14], size: 1, dir: base, spread: 0.45,
       });
-      // ejected casing
-      r.particles.push({
-        x: p.x + Math.cos(base + Math.PI / 2) * 4, y: p.y + Math.sin(base + Math.PI / 2) * 4,
-        vx: Math.cos(base + Math.PI / 2 + rand(-0.5, 0.5)) * rand(18, 38),
-        vy: Math.sin(base + Math.PI / 2 + rand(-0.5, 0.5)) * rand(18, 38),
-        life: 0.35, maxLife: 0.35, size: 1, color: '#d9b45a', drag: 3, gravity: 0,
-      });
+      // Ejected brass / shotgun shell casings that scatter and linger briefly on the ground
+      const shells = def.id === 'shotgun' ? 2 : 1;
+      for (let s = 0; s < shells; s++) {
+        const ej = base + Math.PI / 2 + rand(-0.45, 0.45);
+        r.particles.push({
+          x: p.x + Math.cos(ej) * 4, y: p.y + Math.sin(ej) * 4,
+          vx: Math.cos(ej) * rand(22, 44), vy: Math.sin(ej) * rand(22, 44),
+          life: rand(1.1, 1.7), maxLife: 1.7, size: def.id === 'shotgun' ? 1.5 : 1,
+          color: def.id === 'shotgun' ? '#d9483b' : (def.id === 'carbine' ? '#7ce8ff' : '#e6be58'),
+          drag: 5.5, gravity: 0,
+        });
+      }
       this.alertEnemiesNear(p.x, p.y, def.id === 'shotgun' ? 190 : 145);
     },
 

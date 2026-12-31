@@ -365,16 +365,45 @@
       if (world.cache) ctx.drawImage(world.cache, 0, 0, world.pxW, world.pxH);
       this.drawScorches(ctx, r);
 
-      // Water ripples.
+      // Animated toxic water: wave glints, shoreline foam, and occasional bubbles.
       for (const wt of world.waterTiles) {
         const wx = wt.x * T, wy = wt.y * T;
         const sx = wx - cx, sy = wy - cy;
         if (sx < -16 || sy < -16 || sx > VW || sy > VH) continue;
         const sd = (wt.x * 7 + wt.y * 13) % 11;
-        const px = wx + 3 + ((sd * 5) % 9), py = wy + 3 + ((sd * 3) % 10) + snap(Math.sin(t * 1.6 + sd) * 1.2);
-        const a = 0.1 + 0.2 * (0.5 + 0.5 * Math.sin(t * 1.8 + sd * 1.7));
-        rect(ctx, px, py, 5 - (sd % 2), 1, 'rgba(150,230,225,' + a.toFixed(3) + ')');
-        if (sd % 3 === 0) rect(ctx, px + 7, py + 5, 3, 1, 'rgba(150,230,225,' + (a * 0.7).toFixed(3) + ')');
+        const wave = Math.sin(t * 1.7 + sd + wt.x * 0.6);
+        const px = wx + 2 + ((sd * 5) % 8) + snap(wave * 1.0);
+        const py = wy + 4 + ((sd * 3) % 9);
+        const a = 0.14 + 0.22 * (0.5 + 0.5 * Math.sin(t * 2.0 + sd * 1.7));
+        rect(ctx, px, py, 4.5 - (sd % 2), 0.5, 'rgba(140,235,215,' + a.toFixed(3) + ')');
+        if (sd % 2 === 0) {
+          rect(ctx, wx + 8 - (sd % 4) - snap(wave * 0.7), wy + 10 - (sd % 3), 3, 0.5, 'rgba(95,210,185,' + (a * 0.75).toFixed(3) + ')');
+        }
+        // Subtle shoreline foam shimmer
+        const fa = 0.16 + 0.16 * (0.5 + 0.5 * Math.sin(t * 2.4 + wt.x * 1.3 + wt.y));
+        const foamCol = 'rgba(155,240,210,' + fa.toFixed(3) + ')';
+        if (wt.n) rect(ctx, wx + 2 + (sd % 4), wy + 3.5 + snap(wave * 0.4), 5, 0.5, foamCol);
+        if (wt.s) rect(ctx, wx + 3 + (sd % 5), wy + 14 - snap(wave * 0.4), 5, 0.5, foamCol);
+        if (wt.w) rect(ctx, wx + 2 + snap(wave * 0.3), wy + 4 + (sd % 4), 0.5, 4, foamCol);
+        if (wt.e) rect(ctx, wx + 13.5 - snap(wave * 0.3), wy + 5 + (sd % 4), 0.5, 4, foamCol);
+        // Occasional popping toxic bubble
+        if (sd % 4 === 0) {
+          const bt = (t * 0.45 + sd * 0.37) % 1;
+          if (bt < 0.35) {
+            const bx = wx + 5 + (sd % 6), by = wy + 6 + ((sd * 3) % 6);
+            const ba = 0.38 * (1 - bt / 0.35);
+            rect(ctx, bx, by, 1.5, 1.5, 'rgba(180,255,220,' + ba.toFixed(3) + ')');
+          }
+        }
+      }
+
+      // Blinking pipe/conduit beacons (synced with lighting.js).
+      for (const l of world.lamps) {
+        const sx = l.x - cx, sy = l.y - cy;
+        if (sx < -8 || sy < -8 || sx > VW + 8 || sy > VH + 8) continue;
+        const on = Math.sin(t * 2 + l.x) > -0.75;
+        rect(ctx, l.x - 1.5, l.y - 1, 2, 1.5, on ? l.color : '#1b222c');
+        if (on) rect(ctx, l.x - 1.5, l.y - 1, 1, 0.5, '#fff8e0');
       }
 
       this.drawPadGround(ctx, t, r.elevator, r.map);
@@ -512,7 +541,7 @@
     drawEnemyMarks(ctx, e, t) {
       if (!e.alive) return;
       if (e.windKind) {
-        // Winding up an attack: a slam marks its reach on the ground, everything else charges a glow.
+        // Winding up an attack: a slam marks its reach on the ground, ranged shots project a pixel laser telegraph.
         const k = clamp(1 - e.wind / e.def.windup, 0, 1);
         if (e.type === 'sentinel' && e.windKind === 'melee') {
           for (let i = 0; i < 40; i++) {
@@ -520,8 +549,23 @@
             rect(ctx, snap(e.x + Math.cos(a) * e.def.reach * k), snap(e.y + Math.sin(a) * e.def.reach * k), 1.5, 1.5, P.red);
           }
         } else {
+          const aim = e.type === 'sentinel' ? (e.aimAngle || e.angle) : e.angle;
           const d = e.type === 'sentinel' ? 17 : 10, s = 1.5 + k * (e.type === 'sentinel' ? 4 : 3);
-          const x = snap(e.x + Math.cos(e.angle) * d - s / 2), y = snap(e.y + Math.sin(e.angle) * d - s / 2);
+          const mx = snap(e.x + Math.cos(aim) * d), my = snap(e.y + Math.sin(aim) * d);
+          // Pixel-dithered targeting laser sightline for ranged telegraphs
+          if (e.type === 'wasp' || (e.type === 'sentinel' && e.windKind !== 'melee')) {
+            const beamLen = e.type === 'sentinel' ? 96 : 68;
+            const step = 4;
+            const alpha = (0.18 + 0.55 * k).toFixed(3);
+            const col = k > 0.72 ? 'rgba(255,235,170,' + alpha + ')' : 'rgba(239,75,75,' + alpha + ')';
+            for (let dist = 4; dist < beamLen; dist += step) {
+              const bx = e.x + Math.cos(aim) * (d + dist);
+              const by = e.y + Math.sin(aim) * (d + dist);
+              if (this.world.tallPixel(bx, by)) break;
+              rect(ctx, snap(bx), snap(by), 1.5, 1.5, col);
+            }
+          }
+          const x = snap(mx - s / 2), y = snap(my - s / 2);
           rect(ctx, x - 0.5, y - 0.5, s + 1, s + 1, P.red);
           rect(ctx, x + 0.5, y + 0.5, Math.max(1, s - 1), Math.max(1, s - 1), k > 0.6 ? '#ffffff' : P.gold);
         }
@@ -544,20 +588,30 @@
 
     drawMuzzle(ctx, p, t) {
       const def = W[p.weaponId];
-      const dist = (def ? def.muzzle : 12) + 4;
+      const dist = (def ? def.muzzle : 12) + 3;
       const mx = snap(p.x + Math.cos(p.muzzleAngle) * dist);
       const my = snap(p.y + Math.sin(p.muzzleAngle) * dist);
       const f = clamp(p.muzzleFlash / 0.055, 0, 1);
+      const wide = def && def.id === 'shotgun';
+      const col = def && def.id === 'carbine' ? '#7ce8ff' : '#ffd166';
       ctx.save();
       ctx.translate(mx, my);
       ctx.rotate(p.muzzleAngle);
-      rect(ctx, 0, -1, 4 + Math.round(4 * f), 2, 'rgba(255,209,102,0.95)');
-      rect(ctx, 0, -3, 3 + Math.round(2 * f), 6, 'rgba(255,243,184,0.8)');
-      rect(ctx, 2, -1, 3, 2, '#fffbe8');
+      // Multi-prong 8-bit star/cone muzzle flash
+      const len = (wide ? 9 : 7) * f + 3;
+      rect(ctx, -1, -1.5, len, 3, col);
+      rect(ctx, 1, -0.5, len + 3, 1, '#fffbe8');
+      // Vertical side prongs
+      const prong = (wide ? 5 : 3.5) * f + 1.5;
+      rect(ctx, 0, -prong, 2, prong * 2, col);
+      rect(ctx, 0.5, -prong * 0.6, 1.5, prong * 1.2, '#fffbe8');
+      // Diagonal flare sparks
+      rect(ctx, 2, -prong * 0.85, 2, 1, col);
+      rect(ctx, 2, prong * 0.85 - 1, 2, 1, col);
       ctx.restore();
-      ctx.fillStyle = 'rgba(255,220,140,' + (0.1 * f).toFixed(3) + ')';
+      ctx.fillStyle = (def && def.id === 'carbine' ? 'rgba(110,231,255,' : 'rgba(255,220,140,') + (0.14 * f).toFixed(3) + ')';
       ctx.beginPath();
-      ctx.arc(mx, my, 15, 0, Math.PI * 2);
+      ctx.arc(mx, my, wide ? 18 : 14, 0, Math.PI * 2);
       ctx.fill();
     },
   });

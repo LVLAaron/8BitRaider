@@ -249,6 +249,21 @@
         e.cd = Math.max(0, e.cd - dt);
         if (e.alertTimer > 0) e.alertTimer -= dt;
         if (e.lunge > 0) e.lunge -= dt;
+        // Damaged machines below 50% HP emit dark smoke wisps and occasional electric sparks
+        if (e.hp < e.maxHp * 0.5) {
+          e.smokeCd = (e.smokeCd || 0) - dt;
+          if (e.smokeCd <= 0) {
+            e.smokeCd = rand(0.16, 0.36);
+            const spark = Math.random() < 0.28;
+            r.particles.push({
+              x: e.x + rand(-4, 4), y: e.y + rand(-3, 2),
+              vx: rand(-8, 8) * (spark ? 2.8 : 0.6), vy: spark ? rand(-24, -8) : rand(-14, -6),
+              life: spark ? 0.22 : 0.55, maxLife: spark ? 0.22 : 0.55,
+              size: spark ? 1 : 2, color: spark ? (Math.random() < 0.5 ? '#ffe08a' : '#6ee7ff') : '#2a303c',
+              drag: spark ? 2 : 1.2, gravity: spark ? 60 : -6,
+            });
+          }
+        }
         if (e.stun > 0) { e.stun -= dt; e.wind = 0; e.windKind = null; continue; } // shocked: can't move or attack
 
         const def = e.def;
@@ -484,6 +499,7 @@
       this.burst(e.x, e.y, big ? 8 : 4, ['#1b2230', '#4a5667', '#9db0c6'], { speed: [20, 70], life: [0.3, 0.6], size: 2 });
 
       this.explode(e.x, e.y, big, e.def.color);
+      this.addWreck(e.x, e.y, e.type, e.angle);
 
       const base = e.type === 'scrapper' ? [10, 20] : (e.type === 'wasp' ? [14, 26] : [40, 64]);
       if (Math.random() < 0.88 || big) {

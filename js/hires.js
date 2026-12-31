@@ -71,6 +71,23 @@
     ctx.drawImage(cv, ox + x0, oy + y0, w, h);
   }
 
+  /**
+   * Draw cached native-resolution pixel art at (ox, oy). paint(c) draws directly in device pixels
+   * inside a (w*S) x (h*S) canvas with origin shifted by (-x0*S, -y0*S) — no Scale2x rounding.
+   */
+  function sprite2x(ctx, key, ox, oy, x0, y0, w, h, paint) {
+    let cv = sprites.get(key);
+    if (!cv) {
+      const raw = canvas(w * S, h * S);
+      raw.c.translate(-x0 * S, -y0 * S);
+      paint(raw.c);
+      if (sprites.size > 700) sprites.clear();
+      sprites.set(key, raw.cv);
+      cv = raw.cv;
+    }
+    ctx.drawImage(cv, ox + x0, oy + y0, w, h);
+  }
+
   /** Faint per-pixel grain so large flat areas gain texture at the new resolution. */
   function grain(cv, amount) {
     const c = cv.getContext('2d');
@@ -84,5 +101,5 @@
     c.putImageData(img, 0, 0);
   }
 
-  window.HiRes = { S, snap, canvas, scale2x, refine, sprite, grain };
+  window.HiRes = { S, snap, canvas, scale2x, refine, sprite, sprite2x, grain };
 })();

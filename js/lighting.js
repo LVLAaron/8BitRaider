@@ -47,6 +47,67 @@
     return cv;
   }
 
+  /** Dithered directional flashlight cone pointing +X from (0, mid). */
+  function coneSprite(color, length, halfAngle) {
+    const key = 'cone' + color + length + halfAngle;
+    if (sprites[key]) return sprites[key];
+    const w = length * S;
+    const h = Math.ceil(length * Math.sin(halfAngle) * 2) * S + 8;
+    const midY = h / 2;
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const c = cv.getContext('2d');
+    const img = c.createImageData(w, h);
+    const n = parseInt(color.slice(1), 16);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const dx = x + 0.5, dy = y + 0.5 - midY;
+        const dist = Math.hypot(dx, dy) / w;
+        if (dist >= 1 || dist < 0.02) continue;
+        const ang = Math.abs(Math.atan2(dy, dx));
+        if (ang >= halfAngle) continue;
+        const radial = (1 - dist) * (1 - dist * 0.35);
+        const edge = 1 - Math.pow(ang / halfAngle, 2.2);
+        const v = radial * edge;
+        const level = Math.floor(v * STEPS + (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16) / STEPS;
+        if (level <= 0) continue;
+        const i = (y * w + x) * 4;
+        img.data[i] = n >> 16; img.data[i + 1] = (n >> 8) & 255; img.data[i + 2] = n & 255;
+        img.data[i + 3] = Math.round(255 * Math.min(1, level));
+      }
+    }
+    c.putImageData(img, 0, 0);
+    sprites[key] = cv;
+    return cv;
+  }
+
+  /** Scorched ARC machine wreckage debris left on the ground after a kill. */
+  function wreckSprite(type) {
+    const key = 'wreck_' + type;
+    if (sprites[key]) return sprites[key];
+    const big = type === 'sentinel';
+    const sz = big ? 28 : 18;
+    const { cv, c } = window.HiRes.canvas(sz, sz);
+    const m = sz / 2;
+    // Charred hull fragments
+    c.fillStyle = '#0c0e16';
+    c.fillRect(m - (big ? 9 : 6), m - (big ? 6 : 4), big ? 18 : 12, big ? 12 : 8);
+    c.fillStyle = '#2d3542';
+    c.fillRect(m - (big ? 8 : 5), m - (big ? 5 : 3), big ? 11 : 7, big ? 8 : 5);
+    c.fillStyle = '#485466';
+    c.fillRect(m - (big ? 7 : 4), m - (big ? 4 : 3), big ? 6 : 4, 2);
+    // Detached plate & hazard stripe scrap
+    c.fillStyle = '#141822';
+    c.fillRect(m + 2, m + 1, big ? 7 : 4, big ? 5 : 3);
+    c.fillStyle = big ? '#a66b28' : '#8f4c22';
+    c.fillRect(m + 3, m + 2, big ? 4 : 2, 2);
+    // Stray wires
+    c.fillStyle = '#1d222c';
+    c.fillRect(m - 2, m + (big ? 5 : 3), 5, 1);
+    c.fillRect(m - 5, m - (big ? 7 : 5), 3, 1);
+    return (sprites[key] = cv);
+  }
+
   /** Burnt ground: dense in the middle, breaking up into speckles at the rim. */
   function scorchSprite(radius) {
     const key = 'scorch' + radius;
@@ -82,6 +143,15 @@
       if (r.scorches.length > 40) r.scorches.shift();
     },
 
+    /** Persistent scorched machine debris left on walkable ground. */
+    addWreck(x, y, type, angle) {
+      const r = this.raid;
+      if (!r || this.world.solidPixel(x, y)) return;
+      if (!r.wrecks) r.wrecks = [];
+      r.wrecks.push({ x: snap(x), y: snap(y), type, angle: angle || 0 });
+      if (r.wrecks.length > 26) r.wrecks.shift();
+    },
+
     explode(x, y, big, color) {
       const r = this.raid;
       if (!r) return;
@@ -113,6 +183,19 @@
       for (const s of r.scorches) {
         const d = s.radius * 2;
         ctx.drawImage(scorchSprite(s.radius), s.x - s.radius, s.y - s.radius, d, d);
+      }
+      if (r.wrecks) {
+        for (const w of r.wrecks) {
+          const sp = wreckSprite(w.type);
+          const hw = sp.width / (2 * S), hh = sp.height / (2 * S);
+          ctx.save();
+          ctx.translate(w.x, w.y);
+          ctx.rotate(w.angle);
+          ctx.globalAlpha = 0.85;
+          ctx.drawImage(sp, -hw, -hh, hw * 2, hh * 2);
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
       }
     },
 
@@ -171,11 +254,10 @@
       };
 
       if (!r.dead) {
-        add(p.x, p.y, 80, LAMP, 0.42);
-        add(p.x + Math.cos(p.angle) * 44, p.y + Math.sin(p.angle) * 44, 56, LAMP, 0.34);
+        add(p.x, p.y, 76, LAMP, 0.42);
         if (p.muzzleFlash > 0) {
           const m = 16;
-          add(p.x + Math.cos(p.muzzleAngle) * m, p.y + Math.sin(p.muzzleAngle) * m, 52, muzzleColor(p), 0.5, 0.22);
+          add(p.x + Math.cos(p.muzzleAngle) * m, p.y + Math.sin(p.muzzleAngle) * m, 56, muzzleColor(p), 0.55, 0.25);
         }
         if (p.dashTime > 0) add(p.x, p.y, 36, P.cyan, 0.5, 0.25);
         if (p.healFlash > 0) add(p.x, p.y, 40, P.green, p.healFlash, 0.35);
@@ -229,6 +311,18 @@
       for (const l of lights) {
         lc.globalAlpha = l[4];
         lc.drawImage(lightSprite(l[3], l[2]), l[0] - l[2], l[1] - l[2], l[2] * 2, l[2] * 2);
+      }
+      // Pixel-dithered directional flashlight cone from the Raider
+      if (!r.dead) {
+        const p = r.player;
+        const cone = coneSprite(LAMP, 112, 0.44);
+        const cw = cone.width / S, ch = cone.height / S;
+        lc.save();
+        lc.translate(snap(p.x - cx), snap(p.y - cy));
+        lc.rotate(p.angle || 0);
+        lc.globalAlpha = 0.48;
+        lc.drawImage(cone, 2, -ch / 2, cw, ch);
+        lc.restore();
       }
 
       ctx.save();

@@ -47,12 +47,20 @@
       const p = r.player, t = r.t, el = r.elevator;
       this.drawMinimap(ctx, r);
 
-      /* ---- vitals panel (top-left): HP, then stamina, dash pip and med-gels ---- */
+      /* ---- vitals panel (top-left): HP with trailing damage drain, stamina, dash pip and med-gels ---- */
       A.panel(ctx, 6, 5, 94, 23, { alpha: 0.88, rivets: false, shadow: false });
       F.draw(ctx, 'HP', 10, 8, { color: P.dim });
       const hpFrac = clamp(p.hp / p.maxHp, 0, 1);
-      const hpCol = hpFrac > 0.5 ? P.green : (hpFrac > 0.25 ? P.amber : P.red);
-      A.drawBar(ctx, 31, 9, 40, 5, hpFrac, hpCol, { hi: 'rgba(255,255,255,0.4)' });
+      if (p.hpTrail == null || p.hpTrail < p.hp) p.hpTrail = p.hp;
+      else if (p.hpTrail > p.hp) p.hpTrail = Math.max(p.hp, p.hpTrail - p.maxHp * 0.012);
+      const trailFrac = clamp(p.hpTrail / p.maxHp, 0, 1);
+      const hpCol = p.hurtFlash > 0.2 ? '#fff3d6' : (hpFrac > 0.5 ? P.green : (hpFrac > 0.25 ? P.amber : P.red));
+      A.drawBar(ctx, 31, 9, 40, 5, trailFrac, '#f4f1de');
+      if (hpFrac > 0) {
+        const fw = Math.max(1, snap(38 * hpFrac));
+        rect(ctx, 32, 10, fw, 3, hpCol);
+        rect(ctx, 32, 10, fw, 1, 'rgba(255,255,255,0.4)');
+      }
       F.draw(ctx, String(Math.max(0, Math.ceil(p.hp))), 97, 8, { align: 'right', color: hpFrac > 0.25 ? P.bone : P.red, shadow: 1 });
 
       F.draw(ctx, 'STA', 10, 17, { color: P.dim });

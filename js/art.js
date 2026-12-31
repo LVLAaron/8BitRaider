@@ -4,7 +4,7 @@
 
   const F = window.Font;
   const P = window.GameData.PAL;
-  const { snap, sprite } = window.HiRes;
+  const { snap, sprite, sprite2x } = window.HiRes;
   const TAU = Math.PI * 2;
 
   function R(ctx, x, y, w, h, col) {
@@ -31,90 +31,131 @@
 
   function drawPlayer(ctx, sx, sy, p, t) {
     const gx = snap(sx), gy = snap(sy);
-    shadow(ctx, gx, gy + 4, 6, 3, 0.42);
+    shadow(ctx, gx, gy + 4, 6.5, 3, 0.44);
     const moving = p.moving;
-    const stride = moving ? Math.sin(p.walkPhase) * 2 : 0;
+    const stride = moving ? Math.sin(p.walkPhase) * 2.2 : 0;
+    const kick = p.muzzleFlash > 0 ? -(p.muzzleFlash / 0.055) * 1.8 : 0;
 
     ctx.save();
     ctx.translate(gx, gy);
     ctx.rotate(p.angle || 0);
 
-    // Feet / legs
+    // Boots / legs (2x native pixel art)
     for (const side of [-1, 1]) {
       const off = side === -1 ? stride : -stride;
       const yy = side === -1 ? -4 : 1;
-      sprite(ctx, 'leg' + side, off, yy, -6, -1, 9, 5, (c) => {
-        const in1 = side === -1 ? 0 : 1;
-        R(c, -5, 0, 4, 3, '#090c15');
-        R(c, -4, in1, 3, 2, '#2d3a4e');
-        R(c, -1, in1, 2, 2, '#546780');
+      sprite2x(ctx, 'leg2x' + side, off, yy, -6, -1, 10, 5, (c) => {
+        const y0 = side === -1 ? 1 : 2;
+        R(c, -10, y0 - 1, 10, 7, '#090c15');
+        R(c, -9, y0, 6, 5, '#2b384c');
+        R(c, -8, y0, 4, 2, '#41536e');
+        R(c, -3, y0, 3, 5, '#5b708a');
+        R(c, -2, y0, 2, 2, '#8fa3bc');
       });
     }
 
     const wid = p.weaponId || 'smg';
-    sprite(ctx, 'player' + wid, 0, 0, -9, -8, 28, 16, (ctx) => {
-      // Backpack
-      R(ctx, -8, -4, 4, 8, '#090c15');
-      R(ctx, -7, -3, 2, 6, '#1d6c69');
-      R(ctx, -7, -3, 1, 4, '#3fd0c9');
-      R(ctx, -6, 2, 1, 1, '#f6a43a');
 
-      // Torso
-      R(ctx, -4, -5, 8, 10, '#090c15');
-      R(ctx, -3, -4, 6, 8, '#c55f26');
-      R(ctx, -3, -4, 4, 2, '#f09a3e');
-      R(ctx, -3, 3, 6, 1, '#7b3219');
-      R(ctx, -3, 1, 1, 2, '#8f4220');
-      R(ctx, -2, -1, 2, 2, '#e8d9c2');
-
-      // Shoulder pads
-      R(ctx, -1, -6, 3, 2, '#090c15');
-      R(ctx, 0, -5, 2, 1, '#8fa1b6');
-      R(ctx, -1, 4, 3, 2, '#090c15');
-      R(ctx, 0, 5, 2, 1, '#667890');
-
-      // Arm
-      R(ctx, 1, 1, 4, 3, '#090c15');
-      R(ctx, 2, 1, 3, 2, '#a94c20');
-      R(ctx, 2, 1, 2, 1, '#e88b38');
-
-      // Gun
+    // Gun + firing arm (drawn with recoil kickback)
+    sprite2x(ctx, 'gunarm2x' + wid, kick, 0, 0, -6, 22, 12, (c) => {
+      // Tactical forearm
+      R(c, 2, 2, 10, 7, '#090c15');
+      R(c, 3, 3, 8, 5, '#a84a1e');
+      R(c, 3, 3, 7, 2, '#e88b38');
+      R(c, 8, 4, 3, 3, '#3c495e'); // glove
+      // Weapon models (distinct crisp silhouettes)
       if (wid === 'rifle') {
-        R(ctx, 3, -1, 14, 3, '#090c15');
-        R(ctx, 4, 0, 12, 1, '#7f90a7');
-        R(ctx, 4, 0, 8, 1, '#cfdaea');
-        R(ctx, 6, -2, 4, 2, '#090c15');
-        R(ctx, 7, -2, 2, 1, '#3fd0c9');
-        R(ctx, 15, 0, 2, 1, '#f4f1de');
+        // Longbolt sniper rifle
+        R(c, 6, -3, 30, 7, '#090c15');
+        R(c, 7, -1, 27, 3, '#7b8da4');
+        R(c, 7, -1, 18, 1, '#dce6f2');
+        R(c, 7, 1, 14, 1, '#48566a');
+        // Cyan optic scope
+        R(c, 12, -5, 9, 4, '#090c15');
+        R(c, 13, -4, 7, 2, '#227a82');
+        R(c, 14, -4, 5, 1, '#6ee7ff');
+        // Muzzle brake
+        R(c, 32, -2, 4, 5, '#2b3545');
+        R(c, 34, -1, 2, 3, '#f4f1de');
       } else if (wid === 'shotgun') {
-        R(ctx, 3, -2, 10, 5, '#090c15');
-        R(ctx, 4, -1, 8, 1, '#aab9cb');
-        R(ctx, 4, 1, 8, 1, '#75869c');
-        R(ctx, 6, 2, 3, 1, '#e8752a');
-        R(ctx, 11, -1, 2, 3, '#334054');
+        // Heavy Scrap Cannon
+        R(c, 6, -5, 22, 11, '#090c15');
+        R(c, 7, -3, 18, 3, '#b5c4d6');
+        R(c, 7, -3, 12, 1, '#eef5fc');
+        R(c, 7, 1, 18, 3, '#6e8097');
+        R(c, 7, 3, 16, 1, '#3b4759');
+        // Orange pump foregrip
+        R(c, 12, 3, 7, 3, '#d96b27');
+        R(c, 13, 3, 5, 1, '#ffa858');
+        // Wide choke muzzle
+        R(c, 23, -4, 4, 9, '#2e3a4d');
+        R(c, 25, -2, 2, 5, '#596b82');
       } else if (wid === 'carbine') {
-        R(ctx, 3, -1, 11, 3, '#090c15');
-        R(ctx, 4, 0, 9, 1, '#8d9db5');
-        R(ctx, 5, 0, 2, 1, '#6ee7ff');
-        R(ctx, 9, 0, 2, 1, '#c77dff');
-        R(ctx, 13, 0, 2, 1, '#f4f1de');
+        // ARC Energy Carbine
+        R(c, 6, -3, 24, 7, '#090c15');
+        R(c, 7, -2, 21, 5, '#7c8ca6');
+        R(c, 7, -2, 16, 1, '#cfd9ea');
+        // Glowing plasma coils
+        R(c, 10, -1, 4, 3, '#3fd0c9');
+        R(c, 11, -1, 2, 1, '#b8fbff');
+        R(c, 17, -1, 5, 3, '#c77dff');
+        R(c, 18, -1, 3, 1, '#f3dcff');
+        R(c, 26, -1, 3, 3, '#f4f1de');
       } else {
-        R(ctx, 3, -1, 9, 3, '#090c15');
-        R(ctx, 4, 0, 7, 1, '#9aa9be');
-        R(ctx, 4, 0, 4, 1, '#dbe5f0');
-        R(ctx, 6, 1, 2, 2, '#2a3444');
-        R(ctx, 11, 0, 2, 1, '#f4f1de');
+        // Rustler SMG
+        R(c, 6, -3, 20, 7, '#090c15');
+        R(c, 7, -2, 17, 4, '#8d9eb5');
+        R(c, 7, -2, 11, 1, '#e1eaf5');
+        R(c, 7, 1, 14, 1, '#4c5a6e');
+        // Extended mag & muzzle
+        R(c, 12, 2, 4, 5, '#252f3e');
+        R(c, 13, 2, 2, 4, '#43536a');
+        R(c, 23, -1, 3, 2, '#f4f1de');
       }
+    });
 
-      // Helmet
-      R(ctx, 0, -4, 6, 8, '#090c15');
-      R(ctx, 1, -3, 4, 6, '#e9e4d2');
-      R(ctx, 1, -3, 3, 1, '#fffbe9');
-      R(ctx, 1, 2, 4, 1, '#b8b09d');
-      R(ctx, 0, -2, 1, 4, '#b55522');
-      R(ctx, 3, -1, 2, 2, '#237f84');
-      R(ctx, 4, -1, 1, 1, '#9df6ee');
-      R(ctx, 5, 0, 1, 1, '#3fd0c9');
+    // Raider torso, backpack, shoulder armor & helmet (2x native pixel art)
+    sprite2x(ctx, 'raiderBody2x', 0, 0, -10, -8, 18, 16, (c) => {
+      // Tactical backpack
+      R(c, -17, -9, 9, 18, '#090c15');
+      R(c, -16, -7, 6, 14, '#1b6664');
+      R(c, -15, -7, 3, 11, '#36bdb7');
+      R(c, -15, -6, 1, 8, '#8af4ec');
+      R(c, -13, 4, 3, 3, '#f6a43a'); // amber pack indicator
+      R(c, -16, -1, 6, 2, '#134747'); // strap
+
+      // Armored jacket torso
+      R(c, -9, -11, 17, 22, '#090c15');
+      R(c, -8, -9, 14, 18, '#c55e25');
+      R(c, -8, -9, 10, 5, '#f09a3e');
+      R(c, -7, -9, 7, 2, '#ffc370');
+      R(c, -8, 5, 14, 4, '#7d3319');
+      // Chest harness & belt buckle
+      R(c, -5, -8, 3, 16, '#333f52');
+      R(c, -5, -2, 4, 4, '#e8d9c2');
+      R(c, -4, -1, 2, 2, '#9c8f7a');
+
+      // Steel shoulder pauldrons
+      R(c, -3, -13, 8, 5, '#090c15');
+      R(c, -2, -12, 6, 3, '#8fa2b8');
+      R(c, -1, -12, 4, 1, '#dce6f2');
+      R(c, -3, 8, 8, 5, '#090c15');
+      R(c, -2, 9, 6, 3, '#5d7088');
+      R(c, -1, 9, 4, 1, '#8498b0');
+
+      // Raider helmet & cyan visor
+      R(c, -1, -9, 13, 18, '#090c15');
+      R(c, 0, -7, 10, 14, '#e6e0cc');
+      R(c, 1, -7, 7, 3, '#fffdf0');
+      R(c, 0, 4, 10, 3, '#b0a792');
+      // Orange helmet stripe
+      R(c, 0, -4, 3, 8, '#c45b23');
+      R(c, 1, -4, 1, 6, '#f09a3e');
+      // Recessed glowing visor
+      R(c, 6, -4, 5, 8, '#0c1622');
+      R(c, 7, -3, 4, 6, '#1f7b82');
+      R(c, 8, -3, 3, 4, '#4ee0d8');
+      R(c, 9, -2, 2, 2, '#c4fff9');
     });
 
     ctx.restore();
@@ -124,62 +165,71 @@
 
   function drawScrapper(ctx, sx, sy, p, t) {
     const gx = snap(sx), gy = snap(sy);
-    shadow(ctx, gx, gy + 3, 7, 3, 0.4);
+    shadow(ctx, gx, gy + 3.5, 7, 3, 0.42);
     ctx.save();
     ctx.translate(gx, gy);
     ctx.rotate(p.angle || 0);
     const hurt = p.hurt > 0;
     const white = hurt && Math.floor(t * 30) % 2 === 0;
-    const body = white ? '#fff6e8' : '#556172';
-    const hi = white ? '#ffffff' : '#91a2b6';
-    const lo = white ? '#e8d7c9' : '#2d3643';
+    const body = white ? '#fff6e8' : '#525f70';
+    const hi = white ? '#ffffff' : '#96a8bc';
+    const lo = white ? '#e8d7c9' : '#2a3340';
     const stripe = white ? '#ffffff' : '#e8752a';
     const core = white ? '#ffffff' : '#ef4b4b';
-    const step = Math.sin(p.walkPhase || 0) * 2;
 
-    // Legs (top and bottom pairs, scuttling)
+    // Articulated scuttling legs (2x native pixel art)
     for (const side of [-1, 1]) {
       for (let i = 0; i < 2; i++) {
         const lx = i === 0 ? -4 : 1;
-        const lift = Math.sin((p.walkPhase || 0) + i * 2.1 + (side > 0 ? 1.4 : 0)) * 1.5;
+        const lift = Math.sin((p.walkPhase || 0) + i * 2.1 + (side > 0 ? 1.4 : 0)) * 1.6;
         const ly = side < 0 ? -8 : 5;
-        sprite(ctx, 'scleg' + side, lx + lift, ly, -1, -1, 5, 6, (c) => {
-          R(c, 0, 0, 3, 4, '#090c15');
-          R(c, 1, side < 0 ? 0 : 1, 1, 2, '#8392a6');
+        sprite2x(ctx, 'scleg2x' + side, lx + lift, ly, -2, -1, 5, 6, (c) => {
+          R(c, -1, 0, 7, 9, '#090c15');
+          R(c, 0, 1, 5, 7, '#3c4859');
+          R(c, 1, side < 0 ? 1 : 3, 3, 4, '#8fa0b5');
+          R(c, 1, side < 0 ? 1 : 5, 2, 1, '#c8d5e5');
         });
       }
     }
 
-    const biteL = Math.round(Math.sin(t * 4)), biteR = Math.round(Math.sin(t * 4 + 2));
-    sprite(ctx, 'scrapper' + white + biteL + biteR, 0, 0, -8, -9, 20, 18, (ctx) => {
-      // Body outline
-      R(ctx, -7, -4, 12, 8, '#090c15');
-      R(ctx, -6, -5, 10, 10, '#090c15');
-      R(ctx, -5, -6, 8, 12, '#090c15');
-      R(ctx, -6, -4, 10, 8, body);
-      R(ctx, -5, -5, 8, 10, body);
-      R(ctx, -5, -5, 7, 2, hi);
-      R(ctx, -5, -5, 2, 5, hi);
-      R(ctx, -4, 3, 8, 2, lo);
-      R(ctx, 1, -5, 2, 10, stripe);
-      R(ctx, 1, -2, 2, 2, lo);
-      R(ctx, -4, -1, 3, 2, lo);
+    const biteL = Math.round(Math.sin(t * 4.5)), biteR = Math.round(Math.sin(t * 4.5 + 2));
+    sprite2x(ctx, 'scrapper2x' + white + biteL + biteR, 0, 0, -9, -9, 22, 18, (c) => {
+      // Armored octagonal carapace
+      R(c, -15, -9, 25, 18, '#090c15');
+      R(c, -13, -11, 21, 22, '#090c15');
+      R(c, -11, -13, 17, 26, '#090c15');
+      R(c, -13, -8, 21, 16, body);
+      R(c, -11, -10, 17, 20, body);
+      // Beveled top-left steel sheen
+      R(c, -11, -10, 15, 4, hi);
+      R(c, -11, -10, 4, 10, hi);
+      R(c, -9, -10, 10, 1, white ? '#ffffff' : '#c6d3e3');
+      // Lower shadow bevel
+      R(c, -9, 6, 17, 4, lo);
+      // Industrial hazard stripe & vents
+      R(c, 1, -10, 4, 20, stripe);
+      R(c, 2, -10, 1, 16, white ? '#ffffff' : '#ffb86b');
+      R(c, 1, -4, 4, 4, lo);
+      R(c, -9, -3, 6, 6, lo);
+      R(c, -8, -2, 4, 1, '#1a202a');
+      R(c, -8, 1, 4, 1, '#1a202a');
 
-      // Pincers
+      // Hydraulic pincers
       for (const side of [-1, 1]) {
-        const py = side < 0 ? -7 : 3;
-        const bite = side < 0 ? biteL : biteR;
-        R(ctx, 3, py + 2, 4, 4, '#090c15');
-        R(ctx, 4, py + 3, 5, 2, side < 0 ? hi : body);
-        R(ctx, 8, py + 2 + bite, 3, 2, '#090c15');
-        R(ctx, 8, py + 3 + bite, 2, 1, side < 0 ? stripe : lo);
-        R(ctx, 7, py + (side < 0 ? 5 : 0), 2, 2, '#090c15');
+        const py = side < 0 ? -14 : 6;
+        const bite = (side < 0 ? biteL : biteR) * 2;
+        R(c, 6, py + 4, 9, 8, '#090c15');
+        R(c, 8, py + 5, 10, 5, side < 0 ? hi : body);
+        R(c, 16, py + 4 + bite, 7, 5, '#090c15');
+        R(c, 17, py + 5 + bite, 5, 3, side < 0 ? stripe : lo);
+        R(c, 14, py + (side < 0 ? 10 : 0), 4, 4, '#090c15');
       }
 
-      // Eye
-      R(ctx, 2, -2, 4, 4, '#090c15');
-      R(ctx, 3, -1, 2, 2, core);
-      R(ctx, 3, -1, 1, 1, white ? '#ffffff' : '#ffd166');
+      // Glowing red optical sensor
+      R(c, 4, -5, 9, 10, '#090c15');
+      R(c, 5, -4, 7, 8, '#23131b');
+      R(c, 6, -3, 5, 6, core);
+      R(c, 7, -2, 2, 2, white ? '#ffffff' : '#ffe08a');
     });
 
     ctx.restore();
@@ -189,45 +239,53 @@
 
   function drawWaspBody(ctx, sx, sy, p, t, ghost) {
     const gx = snap(sx), gy = snap(sy);
-    if (!ghost) shadow(ctx, gx + 2, gy + 7, 6, 2, 0.28);
+    if (!ghost) shadow(ctx, gx + 2, gy + 7, 6.5, 2.2, 0.28);
     ctx.save();
     ctx.translate(gx, gy);
     ctx.rotate(p.angle || 0);
     if (ghost) ctx.globalAlpha = 0.35;
     const hurt = p.hurt > 0;
     const white = hurt && Math.floor(t * 30) % 2 === 0;
-    const body = white ? '#fff6e8' : '#4e5b6d';
-    const hi = white ? '#ffffff' : '#9db0c6';
-    const lo = white ? '#ead9cb' : '#28313e';
+    const body = white ? '#fff6e8' : '#4a586b';
+    const hi = white ? '#ffffff' : '#9fb3c9';
+    const lo = white ? '#ead9cb' : '#252e3b';
     const rotor = 3 + Math.round(Math.sin(t * 46 + (p.seed || 0)) * 2);
 
-    sprite(ctx, 'wasp' + white + rotor, 0, 0, -9, -9, 20, 18, (ctx) => {
-      // Rotor blades (perpendicular to facing)
-      R(ctx, -rotor - 2, -8, rotor * 2 + 4, 1, 'rgba(160,180,205,0.55)');
-      R(ctx, -1, -8, 2, 1, '#0b0e17');
-      R(ctx, -rotor - 2, 7, rotor * 2 + 4, 1, 'rgba(160,180,205,0.55)');
-      R(ctx, -1, 7, 2, 1, '#0b0e17');
-      R(ctx, 0, -7, 1, 2, '#384556');
-      R(ctx, 0, 5, 1, 2, '#384556');
+    sprite2x(ctx, 'wasp2x' + white + rotor, 0, 0, -10, -10, 22, 20, (c) => {
+      // Twin rotor struts & blurred spinning blades
+      R(c, -2, -15, 4, 6, '#2e3a4a');
+      R(c, -2, 9, 4, 6, '#2e3a4a');
+      R(c, -(rotor * 2 + 5), -17, (rotor * 2 + 5) * 2, 3, 'rgba(175,198,225,0.45)');
+      R(c, -(rotor * 2 + 2), -16, (rotor * 2 + 2) * 2, 1, 'rgba(235,245,255,0.7)');
+      R(c, -2, -17, 4, 3, '#0b0e17');
+      R(c, -(rotor * 2 + 5), 14, (rotor * 2 + 5) * 2, 3, 'rgba(175,198,225,0.45)');
+      R(c, -(rotor * 2 + 2), 15, (rotor * 2 + 2) * 2, 1, 'rgba(235,245,255,0.7)');
+      R(c, -2, 14, 4, 3, '#0b0e17');
 
-      // Body
-      R(ctx, -6, -3, 10, 6, '#090c15');
-      R(ctx, -5, -4, 8, 8, '#090c15');
-      R(ctx, -4, -3, 7, 6, body);
-      R(ctx, -3, -4, 5, 8, body);
-      R(ctx, -3, -4, 5, 2, hi);
-      R(ctx, -4, 2, 6, 1, lo);
-      R(ctx, -4, -1, 2, 2, white ? '#fff' : '#e8752a');
+      // Sleek drone hull
+      R(c, -13, -7, 22, 14, '#090c15');
+      R(c, -10, -9, 17, 18, '#090c15');
+      R(c, -11, -6, 18, 12, body);
+      R(c, -8, -8, 13, 16, body);
+      R(c, -8, -8, 12, 4, hi);
+      R(c, -6, -8, 8, 1, white ? '#ffffff' : '#d2dfee');
+      R(c, -10, 4, 15, 3, lo);
+      // Tail thruster vent & orange stripe
+      R(c, -11, -3, 5, 6, white ? '#ffffff' : '#e8752a');
+      R(c, -11, -2, 2, 4, '#ffd166');
 
-      // Stinger / gun
-      R(ctx, 3, -1, 5, 2, '#090c15');
-      R(ctx, 4, -1, 3, 1, '#93a3b8');
-      R(ctx, 8, -1, 2, 1, '#f6a43a');
+      // Underslung plasma blaster
+      R(c, 6, -3, 11, 6, '#090c15');
+      R(c, 7, -2, 8, 3, '#91a2b8');
+      R(c, 7, -2, 6, 1, '#dce6f2');
+      R(c, 15, -2, 4, 4, '#f6a43a');
+      R(c, 17, -1, 2, 2, '#fff3b8');
 
-      // Eye
-      R(ctx, 1, -2, 4, 4, '#090c15');
-      R(ctx, 2, -1, 2, 2, white ? '#ffffff' : '#ef4b4b');
-      R(ctx, 2, -1, 1, 1, '#ffd166');
+      // Glowing scanner eye
+      R(c, 2, -5, 8, 10, '#090c15');
+      R(c, 3, -3, 6, 6, white ? '#ffffff' : '#ef4b4b');
+      R(c, 4, -2, 3, 2, '#ffd166');
+      R(c, 4, -2, 1, 1, '#ffffff');
     });
 
     ctx.restore();
@@ -237,76 +295,89 @@
 
   function drawSentinel(ctx, sx, sy, p, t) {
     const gx = snap(sx), gy = snap(sy);
-    shadow(ctx, gx, gy + 5, 11, 5, 0.45);
+    shadow(ctx, gx, gy + 5.5, 11.5, 5, 0.46);
     const hurt = p.hurt > 0;
     const white = hurt && Math.floor(t * 30) % 2 === 0;
-    const hull = white ? '#fff6e8' : '#4a5667';
-    const hi = white ? '#ffffff' : '#7e90a5';
-    const lo = white ? '#e5d3c5' : '#252e3a';
-    const hazard = white ? '#ffffff' : '#d98b35';
+    const hull = white ? '#fff6e8' : '#475466';
+    const hi = white ? '#ffffff' : '#8598ae';
+    const lo = white ? '#e5d3c5' : '#232c38';
+    const hazard = white ? '#ffffff' : '#e08e36';
 
     ctx.save();
     ctx.translate(gx, gy);
     ctx.rotate(p.angle || 0);
     const stomp = Math.sin(p.walkPhase || 0);
 
-    // Feet (stomping walker)
+    // Heavy armored walker feet (2x native pixel art)
     for (const side of [-1, 1]) {
       for (let i = -1; i <= 1; i += 2) {
         const fx = i * 5 + stomp * i * 1.5;
         const fy = side < 0 ? -12 : 8;
-        sprite(ctx, 'foot' + side + white, fx, fy, -4, -1, 8, 6, (c) => {
-          R(c, -3, 0, 6, 4, '#090c15');
-          R(c, -2, side < 0 ? 1 : 0, 4, 2, '#3a4658');
-          R(c, -1, side < 0 ? 1 : 0, 2, 1, hi);
+        sprite2x(ctx, 'foot2x' + side + white, fx, fy, -4, -1, 8, 6, (c) => {
+          R(c, -6, 0, 12, 9, '#090c15');
+          R(c, -5, side < 0 ? 2 : 1, 10, 6, '#354152');
+          R(c, -4, side < 0 ? 2 : 1, 8, 2, hi);
+          R(c, -2, side < 0 ? 5 : 4, 4, 2, lo);
         });
       }
     }
 
-    sprite(ctx, 'hull' + white, 0, 0, -11, -11, 22, 22, (ctx) => {
-      // Hull outline
-      R(ctx, -10, -5, 20, 10, '#090c15');
-      R(ctx, -7, -8, 14, 16, '#090c15');
-      R(ctx, -5, -10, 10, 20, '#090c15');
-      R(ctx, -9, -4, 18, 8, hull);
-      R(ctx, -6, -7, 12, 14, hull);
-      R(ctx, -4, -9, 8, 18, hull);
-      R(ctx, -8, -4, 16, 2, hi);
-      R(ctx, -5, -7, 10, 2, hi);
-      R(ctx, -5, -8, 2, 8, hi);
-      R(ctx, -7, 4, 14, 2, lo);
-      R(ctx, -4, 6, 8, 2, lo);
-      R(ctx, 4, -4, 2, 7, lo);
-      // hazard chevrons on the sides
-      R(ctx, -9, -1, 2, 3, hazard);
-      R(ctx, -6, 5, 3, 2, hazard);
-      R(ctx, 5, -7, 2, 2, hazard);
-      // armor rivets
-      R(ctx, -7, -3, 1, 1, hi); R(ctx, -7, 2, 1, 1, lo);
-      R(ctx, 6, 2, 1, 1, hi);
+    // Heavy plated chassis (2x native pixel art)
+    sprite2x(ctx, 'hull2x' + white, 0, 0, -12, -11, 24, 22, (c) => {
+      R(c, -21, -11, 42, 22, '#090c15');
+      R(c, -15, -17, 30, 34, '#090c15');
+      R(c, -11, -21, 22, 42, '#090c15');
+      R(c, -19, -9, 38, 18, hull);
+      R(c, -13, -15, 26, 30, hull);
+      R(c, -9, -19, 18, 38, hull);
+      // Armored top bevels & glacis sheen
+      R(c, -17, -9, 34, 4, hi);
+      R(c, -11, -15, 22, 4, hi);
+      R(c, -11, -17, 4, 16, hi);
+      R(c, -9, -18, 16, 2, white ? '#ffffff' : '#bac9db');
+      // Lower shadow plating & recessed panel seams
+      R(c, -15, 8, 30, 5, lo);
+      R(c, -9, 13, 18, 4, lo);
+      R(c, 8, -9, 4, 18, lo);
+      R(c, 12, -7, 4, 14, white ? '#ffffff' : '#65778c'); // front glacis shield
+      // Hazard chevrons
+      R(c, -18, -3, 5, 6, hazard);
+      R(c, -12, 11, 7, 4, hazard);
+      R(c, 10, -14, 5, 5, hazard);
+      // Crisp steel rivets
+      for (const [rx, ry] of [[-14, -6], [-14, 5], [12, -6], [12, 5], [-6, -13], [6, -13]]) {
+        R(c, rx + 1, ry + 1, 2, 2, lo);
+        R(c, rx, ry, 2, 2, hi);
+      }
     });
-    // Exposed power core at the back: the weak spot
-    const beat = Math.sin(t * 5 + (p.seed || 0)) > 0;
-    R(ctx, -12, -3, 4, 6, '#090c15');
-    R(ctx, -11.5, -2.5, 3, 5, beat ? '#e6b8ff' : '#c77dff');
-    R(ctx, -11, -1, 2, 2, '#ffffff');
 
-    // Turret aims independently
+    // Exposed pulsing weak-point power core at the back
+    const pulse = 0.5 + 0.5 * Math.sin(t * 7 + (p.seed || 0));
+    R(ctx, -12.5, -3.5, 4.5, 7, '#090c15');
+    R(ctx, -12, -3, 3.5, 6, pulse > 0.5 ? '#e6b8ff' : '#c77dff');
+    R(ctx, -11.5, -1.5, 2.5, 3, '#ffffff');
+
+    // Independently rotating heavy dual-rail turret
     ctx.save();
     ctx.rotate((p.aimAngle || 0) - (p.angle || 0));
-    sprite(ctx, 'turret' + white, 0, 0, -6, -6, 23, 12, (ctx) => {
-      R(ctx, -5, -5, 10, 10, '#090c15');
-      R(ctx, -4, -4, 8, 8, white ? '#fff6e8' : '#627286');
-      R(ctx, -3, -4, 6, 2, hi);
-      R(ctx, -4, 2, 7, 2, lo);
-      R(ctx, -3, -1, 2, 2, white ? '#ffffff' : '#f6a43a');
-      // heavy cannon
-      R(ctx, 2, -3, 13, 6, '#090c15');
-      R(ctx, 3, -2, 11, 2, white ? '#ffffff' : '#8b9db4');
-      R(ctx, 3, 0, 10, 1, lo);
-      R(ctx, 4, -2, 6, 1, hi);
-      R(ctx, 12, -2, 3, 4, '#2a3342');
-      R(ctx, 13, -1, 1, 2, '#0b0e17');
+    sprite2x(ctx, 'turret2x' + white, 0, 0, -6, -7, 24, 14, (c) => {
+      R(c, -11, -11, 22, 22, '#090c15');
+      R(c, -9, -9, 18, 18, white ? '#fff6e8' : '#5e6f84');
+      R(c, -8, -9, 15, 4, hi);
+      R(c, -9, 5, 16, 4, lo);
+      // Turret optical viewport
+      R(c, -6, -3, 5, 6, '#141a24');
+      R(c, -5, -2, 3, 4, white ? '#ffffff' : '#f6a43a');
+      // Heavy twin-shroud cannon
+      R(c, 4, -6, 27, 12, '#090c15');
+      R(c, 6, -4, 22, 4, white ? '#ffffff' : '#94a6bd');
+      R(c, 6, -4, 15, 1, white ? '#ffffff' : '#d6e2f0');
+      R(c, 6, 1, 22, 3, lo);
+      R(c, 10, 0, 12, 1, '#1b222e'); // cooling channel
+      // Heavy muzzle brake
+      R(c, 24, -5, 6, 10, '#27303e');
+      R(c, 26, -3, 3, 6, '#4c5c70');
+      R(c, 28, -2, 2, 4, '#0b0e17');
     });
     ctx.restore();
 
@@ -354,40 +425,49 @@
     3: { body: '#573a69', lid: '#7a4f90', hi: '#b78ccc', band: '#281936', latch: '#ffd166', trim: '#e3c8f5' },
   };
 
-  /* Locked vault: wider than a normal crate, dark steel with gold bands and a keyhole. */
+  /* Locked vault: wider than a normal crate, dark steel with gold bands and a keyhole (2x pixel art). */
   function drawVault(ctx, sx, sy, crate, t) {
     const gx = snap(sx), gy = snap(sy);
-    shadow(ctx, gx, gy + 7, 9, 2, 0.42);
-    sprite(ctx, 'vault' + (crate.opened ? 'o' : ''), gx, gy, -11, -10, 22, 19, (ctx, gx, gy) => {
+    shadow(ctx, gx, gy + 7, 9.5, 2.5, 0.44);
+    sprite2x(ctx, 'vault2x' + (crate.opened ? 'o' : ''), gx, gy, -11, -10, 22, 19, (c) => {
       if (crate.opened) {
-        R(ctx, gx - 9, gy - 9, 18, 6, '#090c15');
-        R(ctx, gx - 8, gy - 8, 16, 4, '#4a3d6b');
-        R(ctx, gx - 8, gy - 8, 16, 1, '#ffd166');
+        R(c, -18, -18, 36, 12, '#090c15');
+        R(c, -16, -16, 32, 8, '#4a3d6b');
+        R(c, -16, -16, 32, 2, '#ffd166');
+        R(c, -16, -12, 32, 2, '#2d2545');
       }
-      R(ctx, gx - 10, gy - 7 + (crate.opened ? 4 : 0), 20, crate.opened ? 11 : 15, '#090c15');
+      const yTop = crate.opened ? -6 : -14;
+      const hBox = crate.opened ? 22 : 30;
+      R(c, -20, yTop, 40, hBox, '#090c15');
       if (crate.opened) {
-        R(ctx, gx - 9, gy - 2, 18, 9, '#2b2540');
-        R(ctx, gx - 8, gy - 2, 16, 4, '#11101a');
+        R(c, -18, -4, 36, 18, '#2b2540');
+        R(c, -16, -4, 32, 8, '#100f1a');
       } else {
-        R(ctx, gx - 9, gy - 6, 18, 13, '#3a3157');
-        R(ctx, gx - 9, gy - 6, 18, 4, '#54467c');
-        R(ctx, gx - 9, gy - 6, 18, 1, '#a48fd8');
-        R(ctx, gx - 9, gy - 2, 18, 1, '#141120');
+        R(c, -18, -12, 36, 26, '#393057');
+        R(c, -18, -12, 36, 9, '#574982');
+        R(c, -18, -12, 36, 2, '#b09be6');
+        R(c, -18, -3, 36, 2, '#141120');
+        R(c, -18, 11, 36, 3, '#231d38');
       }
-      const top = crate.opened ? gy - 2 : gy - 6, h = crate.opened ? 9 : 13;
-      R(ctx, gx - 8, top, 2, h, '#ffd166');
-      R(ctx, gx + 6, top, 2, h, '#ffd166');
-      R(ctx, gx - 8, gy + 5, 2, 2, '#a8752a');
-      R(ctx, gx + 6, gy + 5, 2, 2, '#a8752a');
+      // Gold reinforcement bands with bevel highlights
+      const bTop = crate.opened ? -4 : -12, bH = crate.opened ? 18 : 26;
+      for (const bx of [-16, 12]) {
+        R(c, bx, bTop, 4, bH, '#d9a438');
+        R(c, bx, bTop, 2, bH - 4, '#ffe082');
+        R(c, bx, 10, 4, 4, '#9a6b24');
+      }
       if (!crate.opened) {
-        R(ctx, gx - 4, gy - 4, 8, 9, '#090c15');
-        R(ctx, gx - 3, gy - 3, 6, 7, '#ffd166');
-        R(ctx, gx - 1, gy - 2, 2, 2, '#090c15');
-        R(ctx, gx - 1, gy, 2, 3, '#090c15');
+        // Ornate lock plate & keyhole
+        R(c, -8, -8, 16, 18, '#090c15');
+        R(c, -6, -6, 12, 14, '#f0b840');
+        R(c, -6, -6, 12, 2, '#fff0a8');
+        R(c, -6, 6, 12, 2, '#a37122');
+        R(c, -2, -3, 4, 4, '#090c15');
+        R(c, -2, 1, 4, 5, '#090c15');
       }
     });
     const glint = (t * 2) % 9;
-    if (!crate.opened && glint < 6) R(ctx, gx - 6 + snap(glint * 2), gy - 6, 1, 1, 'rgba(255,255,255,0.8)');
+    if (!crate.opened && glint < 6) R(ctx, gx - 6 + snap(glint * 2), gy - 6, 1, 1, 'rgba(255,255,255,0.85)');
   }
 
   function drawCrate(ctx, sx, sy, crate, t) {
@@ -397,87 +477,100 @@
     const st = weapon
       ? { body: '#1d4855', lid: '#2b6e7d', hi: '#6ad6cf', band: '#0e262e', latch: '#ffd166', trim: '#9fe9e2' }
       : CRATE_STYLES[crate.tier] || CRATE_STYLES[1];
-    shadow(ctx, gx, gy + 6, 7, 2, 0.38);
+    shadow(ctx, gx, gy + 6, 7.5, 2.2, 0.4);
 
-    const look = 'crate' + (weapon ? 'w' : crate.tier) + (crate.opened ? 'o' : '');
-    sprite(ctx, look, gx, gy, -8, -8, 16, 15, (ctx, gx, gy) => {
+    const look = 'crate2x' + (weapon ? 'w' : crate.tier) + (crate.opened ? 'o' : '');
+    sprite2x(ctx, look, gx, gy, -8, -8, 16, 15, (c) => {
       if (crate.opened) {
-        // Open crate: lid flipped back, dark interior
-        R(ctx, gx - 7, gy - 7, 14, 5, '#090c15');
-        R(ctx, gx - 6, gy - 6, 12, 3, '#2c3544');
-        R(ctx, gx - 5, gy - 7, 10, 1, st.lid);
-        R(ctx, gx - 7, gy - 2, 14, 8, '#090c15');
-        R(ctx, gx - 6, gy - 1, 12, 6, st.body);
-        R(ctx, gx - 6, gy - 1, 12, 2, '#11161f');
-        R(ctx, gx - 6, gy + 4, 12, 1, st.band);
-        R(ctx, gx - 7, gy - 2, 2, 8, st.band);
-        R(ctx, gx + 5, gy - 2, 2, 8, st.band);
-        R(ctx, gx - 2, gy + 2, 4, 2, st.latch);
+        R(c, -14, -14, 28, 10, '#090c15');
+        R(c, -12, -12, 24, 6, '#2a3342');
+        R(c, -11, -13, 22, 2, st.lid);
+        R(c, -14, -4, 28, 16, '#090c15');
+        R(c, -12, -2, 24, 12, st.body);
+        R(c, -12, -2, 24, 4, '#10151e');
+        R(c, -12, 8, 24, 2, st.band);
+        R(c, -14, -4, 4, 16, st.band);
+        R(c, 10, -4, 4, 16, st.band);
+        R(c, -4, 4, 8, 4, st.latch);
       } else {
-        // Closed crate
-        R(ctx, gx - 7, gy - 6, 14, 12, '#090c15');
-        R(ctx, gx - 6, gy - 5, 12, 10, st.body);
-        R(ctx, gx - 6, gy - 5, 12, 4, st.lid);
-        R(ctx, gx - 6, gy - 5, 12, 1, st.hi);
-        R(ctx, gx - 5, gy - 4, 4, 1, st.hi);
-        R(ctx, gx - 6, gy - 1, 12, 1, '#141a24');
-        // corner bands / trim
-        R(ctx, gx - 6, gy - 5, 2, 10, st.trim);
-        R(ctx, gx + 4, gy - 5, 2, 10, st.trim);
-        R(ctx, gx - 7, gy + 3, 2, 3, st.band);
-        R(ctx, gx + 5, gy + 3, 2, 3, st.band);
-        // latch
-        R(ctx, gx - 2, gy - 2, 4, 4, '#090c15');
-        R(ctx, gx - 1, gy - 1, 2, 2, st.latch);
+        // 2.5D Closed crate
+        R(c, -14, -12, 28, 24, '#090c15');
+        R(c, -12, -10, 24, 20, st.body);
+        // Sunlit top lid
+        R(c, -12, -10, 24, 9, st.lid);
+        R(c, -12, -10, 24, 2, st.hi);
+        R(c, -10, -8, 10, 1, 'rgba(255,255,255,0.35)');
+        // Lid seam
+        R(c, -12, -1, 24, 2, '#131922');
+        // Corner metal straps & bottom shadow
+        R(c, -12, -10, 4, 20, st.trim);
+        R(c, 8, -10, 4, 20, st.trim);
+        R(c, -10, -10, 1, 20, 'rgba(0,0,0,0.22)');
+        R(c, 8, -10, 1, 20, 'rgba(0,0,0,0.22)');
+        R(c, -14, 6, 4, 6, st.band);
+        R(c, 10, 6, 4, 6, st.band);
+        R(c, -12, 8, 24, 2, 'rgba(0,0,0,0.28)');
+        // Center clasp
+        R(c, -4, -3, 8, 7, '#090c15');
+        R(c, -3, -2, 6, 5, st.latch);
+        R(c, -2, -2, 4, 1, '#fff6d0');
         if (weapon) {
-          // little gun glyph on the lid
-          R(ctx, gx - 3, gy - 4, 7, 2, '#d7f4ef');
-          R(ctx, gx + 3, gy - 4, 2, 1, '#ffd166');
-          R(ctx, gx - 1, gy - 2, 2, 1, '#9fe9e2');
+          // Crisp miniature weapon glyph on lid
+          R(c, -6, -7, 13, 3, '#d7f4ef');
+          R(c, 6, -7, 3, 2, '#ffd166');
+          R(c, -2, -4, 3, 2, '#9fe9e2');
         } else {
-          // tier pips
           for (let i = 0; i < crate.tier; i++) {
-            R(ctx, gx - 1 + i * 3 - (crate.tier - 1), gy - 3, 2, 1, st.latch);
+            R(c, -2 + i * 6 - (crate.tier - 1) * 3, -6, 4, 2, st.latch);
           }
         }
       }
     });
-    // glint that travels across the lid
     const glint = (t * 2 + (crate.x || 0)) % 7;
-    if (!crate.opened && glint < 4) R(ctx, gx - 4 + snap(glint), gy - 5, 1, 1, 'rgba(255,255,255,0.7)');
+    if (!crate.opened && glint < 4) R(ctx, gx - 4 + snap(glint), gy - 5, 1, 1, 'rgba(255,255,255,0.75)');
   }
 
   function drawWeaponIcon(ctx, cx, cy, wid, color) {
     const dark = '#090c15';
-    sprite(ctx, 'gun' + wid + color, snap(cx), snap(cy), -10, -4, 21, 8, (ctx, x, y) => {
+    sprite2x(ctx, 'gun2x' + wid + color, snap(cx), snap(cy), -11, -5, 23, 10, (c) => {
       if (wid === 'rifle') {
-        R(ctx, x - 9, y - 2, 19, 4, dark);
-        R(ctx, x - 8, y - 1, 16, 2, color);
-        R(ctx, x - 8, y - 1, 10, 1, '#eef7e9');
-        R(ctx, x - 3, y - 3, 5, 2, dark);
-        R(ctx, x - 2, y - 3, 3, 1, '#3fd0c9');
-        R(ctx, x + 8, y - 1, 2, 1, '#ffffff');
-        R(ctx, x - 1, y + 1, 2, 2, dark);
+        R(c, -19, -4, 39, 8, dark);
+        R(c, -17, -2, 33, 4, color);
+        R(c, -17, -2, 22, 1, '#eef7e9');
+        R(c, -17, 1, 16, 1, 'rgba(0,0,0,0.35)');
+        // Scope
+        R(c, -6, -7, 11, 4, dark);
+        R(c, -5, -6, 9, 2, '#3fd0c9');
+        R(c, -4, -6, 5, 1, '#b8fbff');
+        // Muzzle & grip
+        R(c, 16, -2, 4, 3, '#ffffff');
+        R(c, -3, 2, 4, 5, dark);
+        R(c, -2, 2, 2, 4, '#38465a');
       } else if (wid === 'shotgun') {
-        R(ctx, x - 8, y - 3, 16, 6, dark);
-        R(ctx, x - 7, y - 2, 13, 2, color);
-        R(ctx, x - 7, y + 1, 12, 1, '#71849b');
-        R(ctx, x - 7, y - 2, 8, 1, '#e8f7ff');
-        R(ctx, x - 4, y + 2, 4, 1, '#ffd166');
-        R(ctx, x + 6, y - 2, 2, 4, '#3e4c60');
+        R(c, -17, -6, 34, 12, dark);
+        R(c, -15, -4, 27, 4, color);
+        R(c, -15, -4, 18, 1, '#e8f7ff');
+        R(c, -15, 1, 25, 3, '#71849b');
+        R(c, -9, 3, 9, 3, '#ffd166');
+        R(c, -8, 3, 6, 1, '#fff3b8');
+        R(c, 12, -4, 5, 8, '#3e4c60');
+        R(c, 14, -2, 2, 4, '#6d7f96');
       } else if (wid === 'carbine') {
-        R(ctx, x - 8, y - 2, 17, 4, dark);
-        R(ctx, x - 7, y - 1, 14, 2, color);
-        R(ctx, x - 6, y - 1, 5, 1, '#f3dcff');
-        R(ctx, x + 1, y - 1, 3, 1, '#6ee7ff');
-        R(ctx, x + 6, y - 1, 2, 1, '#ffffff');
-        R(ctx, x - 1, y + 1, 2, 2, dark);
+        R(c, -17, -5, 35, 9, dark);
+        R(c, -15, -3, 29, 5, color);
+        R(c, -13, -3, 12, 1, '#f3dcff');
+        R(c, 1, -2, 7, 3, '#6ee7ff');
+        R(c, 2, -2, 4, 1, '#d8fbff');
+        R(c, 13, -2, 4, 3, '#ffffff');
+        R(c, -3, 2, 4, 4, dark);
       } else {
-        R(ctx, x - 6, y - 2, 13, 4, dark);
-        R(ctx, x - 5, y - 1, 10, 2, color);
-        R(ctx, x - 5, y - 1, 6, 1, '#f4f0e4');
-        R(ctx, x - 1, y + 1, 2, 2, dark);
-        R(ctx, x + 5, y - 1, 2, 1, '#ffffff');
+        R(c, -13, -4, 27, 8, dark);
+        R(c, -11, -2, 21, 4, color);
+        R(c, -11, -2, 14, 1, '#f4f0e4');
+        R(c, -11, 1, 14, 1, 'rgba(0,0,0,0.3)');
+        R(c, -3, 2, 4, 5, dark);
+        R(c, -2, 2, 2, 4, '#43536a');
+        R(c, 10, -2, 4, 3, '#ffffff');
       }
     });
   }
@@ -750,8 +843,15 @@
       }
     }
 
-    // striped setting sun
+    // soft dusk horizon glow behind the sun
     const sx = 246, sy = 66, sr = 23;
+    const sunPulse = 0.09 + 0.03 * Math.sin(t * 1.4);
+    ctx.fillStyle = 'rgba(246,164,58,' + sunPulse.toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(sx, sy, sr + 14, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,207,107,' + (sunPulse * 0.9).toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(sx, sy, sr + 6, 0, TAU); ctx.fill();
+
+    // striped setting sun
     ctx.save();
     ctx.beginPath();
     ctx.arc(sx, sy, sr, 0, Math.PI * 2);
@@ -769,6 +869,32 @@
     ctx.fillStyle = 'rgba(7,10,25,0.35)';
     ctx.fillRect(sx - 28, sy - 16, 22, 60);
     ctx.restore();
+
+    // slow-drifting parallax twilight clouds
+    const clouds = [[22, 24, 38, 1.8], [136, 16, 46, 1.2], [238, 34, 42, 2.2], [84, 52, 32, 1.5], [278, 56, 36, 1.0]];
+    for (let i = 0; i < clouds.length; i++) {
+      const [bx, by, cw, spd] = clouds[i];
+      const cx = ((bx + t * spd) % (W + cw + 20)) - cw;
+      R(ctx, snap(cx), by, cw, 3, 'rgba(42,27,58,0.65)');
+      R(ctx, snap(cx + 5), by - 2, cw - 12, 2, 'rgba(58,34,68,0.55)');
+      R(ctx, snap(cx + 3), by + 3, cw - 8, 1, 'rgba(246,164,58,0.16)');
+    }
+
+    // distant patrolling ARC drone silhouette with red scanner cone
+    const dx = ((t * 14) % (W + 60)) - 30;
+    const dy = 74 + Math.sin(t * 2.3) * 2.5;
+    ctx.save();
+    ctx.fillStyle = 'rgba(239,75,75,0.12)';
+    ctx.beginPath();
+    ctx.moveTo(dx + 3, dy + 2);
+    ctx.lineTo(dx + 16, dy + 24);
+    ctx.lineTo(dx - 2, dy + 24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    R(ctx, snap(dx - 3), snap(dy), 7, 3, '#0b0a18');
+    R(ctx, snap(dx - 5), snap(dy - 1), 11, 1, 'rgba(130,150,180,0.45)');
+    R(ctx, snap(dx + 2), snap(dy + 1), 2, 1, '#ef4b4b');
 
     // far mesas silhouette
     const mesa = (x, w, h, col) => {
