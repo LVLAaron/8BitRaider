@@ -58,6 +58,9 @@
       this.hoverId = null;
       this.cursor = 'default';
 
+      // Attract mode: a demo raid starts after a spell of no input on the hub (see js/demo.js).
+      this.demo = { active: false, idle: 0, fade: 0, restartIn: 0, runs: 0, mapIndex: 0 };
+
       this.frame = this.frame.bind(this);
       this.bindEvents();
       this.audio.setMusic('menu');
@@ -138,7 +141,7 @@
         this.keys = Object.create(null);
         this.mouse.down = false;
         this.mouse.pressed = false;
-        if (this.state === 'raid' && this.raid && !this.raid.dead && !this.raid.extracted) this.pause();
+        if (this.state === 'raid' && this.raid && !this.raid.dead && !this.raid.extracted && !this.demo.active) this.pause();
       });
       this.canvas.addEventListener('mousemove', (e) => this.updateMouse(e));
       this.canvas.addEventListener('mouseleave', () => { this.mouse.inside = false; });
@@ -147,6 +150,8 @@
     }
 
     updateMouse(e) {
+      if (this.demo.active) this.exitDemo(); // moving the mouse calls the demo off
+      this.demo.idle = 0;
       const r = this.canvas.getBoundingClientRect();
       if (!r.width || !r.height) return;
       this.mouse.x = clamp(((e.clientX - r.left) / r.width) * VW, 0, VW - 1);
@@ -156,6 +161,8 @@
 
     onMouseDown(e) {
       if (e.button !== 0) return;
+      if (this.demo.active) { this.exitDemo(); return; }
+      this.demo.idle = 0;
       this.updateMouse(e);
       this.audio.unlock();
       this.mouse.down = true;
@@ -179,8 +186,10 @@
       }
       this.audio.unlock();
       this.keys[code] = true;
+      this.demo.idle = 0; // any input restarts the attract-mode wait
       if (code === 'KeyM') { this.toggleMute(); return; }
       if (code === 'KeyF') { this.toggleFullscreen(); return; }
+      if (this.demo.active) { this.exitDemo(); return; } // any key calls the demo off
 
       if (this.state === 'menu') this.menuKey(code);
       else if (this.state === 'raid') this.raidKey(code);
@@ -343,6 +352,7 @@
     }
 
     pause() {
+      if (this.demo.active) return; // attract mode is never paused
       if (this.state !== 'raid' || !this.raid || this.raid.dead || this.raid.extracted) return;
       this.state = 'paused';
       this.mouse.down = false;
@@ -442,9 +452,13 @@
       return null;
     }
 
-    startRaid() {
-      this.audio.unlock();
-      this.audio.sfx('ui_select');
+    /** demo = true builds a throwaway raid for attract mode: nothing in the save is touched. */
+    startRaid(demo) {
+      demo = !!demo;
+      if (!demo) {
+        this.audio.unlock();
+        this.audio.sfx('ui_select');
+      }
       this.overlay = null;
       this.overlayMsg = null;
       this.results = null;
@@ -453,7 +467,7 @@
 
       const map = this.getMap();
       this.currentMap = map;
-      this.save.mapId = map.id;
+      if (!demo) this.save.mapId = map.id;
       this.world = new window.World(map);
 
       const up = this.save.upgrades;
@@ -461,17 +475,20 @@
       const dmgMult = 1 + 0.12 * (up.tuning || 0);
       const lootMult = 1 + 0.12 * (up.scavenger || 0);
 
-      this.save.raids = (this.save.raids || 0) + 1;
+      if (!demo) this.save.raids = (this.save.raids || 0) + 1;
 
       const weapons = this.buildRaidWeapons();
       const brought = weapons.filter((w) => w && w.id !== D.FREE_WEAPON).map((w) => w.id);
       const gear = this.buildRaidGear();
       // Saved up front, so closing the page mid-raid loses these the same way dying does.
-      this.save.pending = {
-        guns: brought,
-        gear: Object.values(gear).filter(Boolean).map((g) => ({ name: g.name, count: g.packed })),
-      };
-      this.writeSave();
+      // A demo raid risks nothing, so it must not record anything here.
+      if (!demo) {
+        this.save.pending = {
+          guns: brought,
+          gear: Object.values(gear).filter(Boolean).map((g) => ({ name: g.name, count: g.packed })),
+        };
+        this.writeSave();
+      }
 
       const slot = weapons[0] ? 0 : 1;
       const player = {
@@ -521,6 +538,7 @@
         extracted: false, extractedTimer: 0,
         redFlash: 0, whiteFlash: 0,
         pickupSfxCd: 0, hitSfxCd: 0, alertSfxCd: 0,
+        demo, bot: null,
       };
       this.raid = r;
       this.state = 'raid';
@@ -531,11 +549,12 @@
       this.world.computeFlow(player.x, player.y);
       this.audio.setMusic('raid');
       this.audio.setIntensity(1);
-      this.addToast('RAID STARTED', 'LOOT, THEN EXTRACT', P.gold, 4.2);
+      if (!demo) this.addToast('RAID STARTED', 'LOOT, THEN EXTRACT', P.gold, 4.2);
     }
 
     endRaid(extracted) {
       if (this.state !== 'raid' || !this.raid || this.results) return;
+      if (this.raid.demo) { this.endDemoRaid(); return; }
       const r = this.raid;
       const haul = Math.max(0, Math.floor(r.haul));
       const prevBest = this.save.bestHaul || 0;
@@ -580,6 +599,7 @@
         this.overlayMsg.t -= dt;
         if (this.overlayMsg.t <= 0) this.overlayMsg = null;
       }
+      this.updateDemo(dt);
       if (this.state === 'raid') {
         this.updateRaid(dt);
       } else if (this.state === 'results' && this.musicDelay > 0) {

@@ -211,10 +211,13 @@
       else this.drawRaid(ctx);
 
       let cur = 'default';
-      if (this.state === 'raid' && this.raid && !this.raid.dead && !this.raid.extracted) cur = 'none';
+      if (this.demo.active) cur = 'none';
+      else if (this.state === 'raid' && this.raid && !this.raid.dead && !this.raid.extracted) cur = 'none';
       else if (this.hoverId) cur = 'pointer';
       if (this.canvas.style.cursor !== cur) this.canvas.style.cursor = cur;
       this.cursor = cur;
+
+      if (this.demo.active) this.drawDemoOverlay(ctx);
     },
 
     drawMenu(ctx) {

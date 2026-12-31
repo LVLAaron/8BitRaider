@@ -46,6 +46,7 @@
         return;
       }
 
+      if (r.demo) this.demoPilot(dt); // attract mode: the AI pilot writes keys and aim first
       this.updatePlayer(dt);
 
       r.flowTimer -= dt;
@@ -597,11 +598,13 @@
       r.extracted = true;
       r.extractedTimer = 0;
       // Made it out: a reload during the ride up only costs what was used or left behind.
-      this.save.pending = {
-        guns: r.brought.filter((id) => !p.weapons.some((w) => w && w.id === id)),
-        gear: Object.values(r.gear).filter((g) => g && g.count < g.packed).map((g) => ({ name: g.name, count: g.packed - g.count })),
-      };
-      this.writeSave();
+      if (!r.demo) {
+        this.save.pending = {
+          guns: r.brought.filter((id) => !p.weapons.some((w) => w && w.id === id)),
+          gear: Object.values(r.gear).filter((g) => g && g.count < g.packed).map((g) => ({ name: g.name, count: g.packed - g.count })),
+        };
+        this.writeSave();
+      }
       r.whiteFlash = 0.9;
       r.cam.shake = 3;
       this.audio.sfx('extract');

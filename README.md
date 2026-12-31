@@ -28,6 +28,19 @@ Click or press any key once to wake up the synthesised audio.
   pickups and reserves for all weapons are multiplied by 8). Change `PLAYER_HP_MULT` and
   `START_AMMO_MULT` in `js/data.js` back to `1` for the original balance.
 
+## Attract mode
+
+Leave the hub untouched for 12 seconds and a demo raid starts playing itself: an AI
+pilot loots crates, fights ARC machines, calls the elevator and extracts, then loops
+into the next operation area (The Wasteland, Flooded Docks, The Substation, and so on). Any key,
+click or mouse move drops straight back to the hub.
+
+The demo is a real raid built with `startRaid(true)`, so it looks and plays exactly like
+the game - it just never touches the save: no salvage, kills, raids, stash or weapons
+change, and the map you had selected comes back when it ends. Change `IDLE_DELAY` in
+`js/demo.js` to adjust the wait (and `LOOT_TIME` for how long the pilot scavenges before
+heading for the lift).
+
 ## Maps
 
 Three operation areas are available from the hub. Switch with `A` / `D`, the left/right
@@ -162,6 +175,7 @@ Weapon Tuning and Scavenger Rig, each with three levels.
 | `T` | Music theme, from the hub (`W` / `S` or click a row to switch) |
 | `I` / `Tab` (hub) | Stash (`E` sells the selected stack, `X` sells everything not in your loadout, `L` opens the loadout) |
 | `L` | Loadout, from the hub (`1`-`4` or `A` / `D` pick a slot, `W` / `S` select, `E` equips or empties) |
+| any input (demo) | Leave the idle demo and go back to the hub |
 
 The hub also works with the mouse: hover and click the map arrows, menu buttons,
 workshop upgrades, music themes, pause options and results buttons.
@@ -197,6 +211,7 @@ js/hud.js       in-raid HUD, minimap, prompts, pause and results screens
 js/inventory.js backpack and stash screens: item stacks, selection, selling
 js/loadout.js   owned weapons, raid gear and the loadout screen
 js/throwables.js throwing, fire, lightning and their drawing
+js/demo.js      attract mode: the idle timer, demo overlay and the AI pilot
 js/main.js      bootstrap
 ```
 
