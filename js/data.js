@@ -467,6 +467,8 @@
         'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr', // 33
       ],
       spawn: { x: 40.5, y: 29.5 },
+      // Locked vault crate: Control Block, past the two Sentinels.
+      vault: { x: 8, y: 9, key: 'FOUNDRY KEY' },
       crates: [
         // South Gate
         { x: 42, y: 30, tier: 1, kind: 'supply' },
@@ -497,30 +499,23 @@
       ],
       enemySpawns: [
         // South Gate
-        { type: 'scrapper', x: 36, y: 30 },
         { type: 'scrapper', x: 34, y: 29 },
         { type: 'wasp', x: 38, y: 26 },
         // Storage Depot
-        { type: 'scrapper', x: 4, y: 24 },
         { type: 'scrapper', x: 8, y: 27 },
         { type: 'scrapper', x: 12, y: 30 },
         { type: 'wasp', x: 10, y: 24 },
         { type: 'scrapper', x: 16, y: 26 },
-        { type: 'wasp', x: 7, y: 32 },
         // Switchyard
         { type: 'scrapper', x: 12, y: 17 },
-        { type: 'scrapper', x: 21, y: 17 },
         { type: 'scrapper', x: 28, y: 19 },
         { type: 'scrapper', x: 37, y: 20 },
         { type: 'wasp', x: 24, y: 19 },
-        { type: 'wasp', x: 32, y: 15 },
         { type: 'sentinel', x: 18, y: 20 },
         { type: 'sentinel', x: 37, y: 17 },
         { type: 'wasp', x: 40, y: 15 },
         // North road and basin
         { type: 'wasp', x: 33, y: 12 },
-        { type: 'wasp', x: 42, y: 12 },
-        { type: 'scrapper', x: 26, y: 12 },
         { type: 'wasp', x: 41, y: 7 },
         { type: 'wasp', x: 34, y: 6 },
         // Control Block
@@ -528,12 +523,8 @@
         { type: 'sentinel', x: 14, y: 7 },
         { type: 'scrapper', x: 12, y: 7 },
         { type: 'scrapper', x: 20, y: 12 },
-        { type: 'wasp', x: 27, y: 7 },
         // Outside the block
         { type: 'scrapper', x: 44, y: 12 },
-        { type: 'wasp', x: 21, y: 14 },
-        { type: 'scrapper', x: 6, y: 19 },
-        { type: 'wasp', x: 14, y: 22 },
       ],
       // Reinforcements that arrive once the lift is called in the control block.
       waveSpawns: [

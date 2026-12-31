@@ -60,7 +60,7 @@ arrow keys, or the `<` `>` buttons above the menu; the last choice is remembered
   the Storage Depot or the Switchyard (transformer banks and a shed on the apron),
   then take the Coolant Basin island cache in the north-east or the Control Block in
   the north-west, where the freight lift sits inside the building - the pad is in
-  the north-west here, not the north-east. 20 crates, 32 ARC machines, five zones
+  the north-west here, not the north-east. 20 crates, 21 ARC machines, five zones
   (Control Block, Coolant Basin, Switchyard, Storage Depot, South Gate).
 
 ## Music themes
@@ -126,11 +126,12 @@ Choose what to start with on the **Loadout** screen. It has four slots:
 - **One key** from your stash. A Foundry Key opens a vault crate (see below).
   A packed key isn't sold by the stash screen, and it comes back with you if you extract.
 
-The Wasteland and Flooded Docks each have one locked **vault crate** (purple with gold bands). Opening it uses up a
+Each map has one locked **vault crate** (purple with gold bands). Opening it uses up a
 Foundry Key, either the one in your loadout or one looted in that raid, and gives you an
 Arc Carbine or Scrap Cannon (a Longbolt if you carry both), two Machine Cores, two Arc
 Alloys, three Molotovs, three Volt Grenades and ammo. The vaults are in the ARC
-Foundry on the Wasteland and the Cargo Terminal on Flooded Docks (`vault` in `js/data.js`).
+Foundry on the Wasteland, the Cargo Terminal on Flooded Docks and the Control Block on
+The Substation (`vault` in `js/data.js`).
 
 A **Molotov** hits every ARC machine within its blast hard, then leaves a fire that keeps
 burning them for five seconds. Fire doesn't hurt you, and walls block it.
