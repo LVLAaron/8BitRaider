@@ -30,7 +30,7 @@ Click or press any key once to wake up the synthesised audio.
 
 ## Maps
 
-Two operation areas are available from the hub. Switch with `A` / `D`, the left/right
+Three operation areas are available from the hub. Switch with `A` / `D`, the left/right
 arrow keys, or the `<` `>` buttons above the menu; the last choice is remembered.
 
 - **The Wasteland** (`SCRAP FIELDS // BALANCED`) - the original map. Drop in at the
@@ -42,6 +42,13 @@ arrow keys, or the `<` `>` buttons above the menu; the last choice is remembered
   in the north-east Cargo Terminal. 20 crates, 21 ARC machines, six zones
   (Pump Station, Toxic Basin, Cargo Terminal, Container Yard, Sluice Channel,
   South Quay).
+- **The Substation** (`LIVE GRID // HIGH RISK`) - a third 50x34 layout in a power yard.
+  Drop in at the south-east South Gate, push north past the coolant seep and through
+  the Storage Depot or the Switchyard (transformer banks and a shed on the apron),
+  then take the Coolant Basin island cache in the north-east or the Control Block in
+  the north-west, where the freight lift sits inside the building - the pad is in
+  the north-west here, not the north-east. 20 crates, 32 ARC machines, five zones
+  (Control Block, Coolant Basin, Switchyard, Storage Depot, South Gate).
 
 ## Music themes
 
@@ -75,7 +82,7 @@ node -e "global.window={};require('./js/audio.js');console.log(window.Sound.vali
 
 1. **Pick a map and Deploy** from the hub. You start with the weapons in your
    loadout (a Rustler SMG until you find more) and 2 med-gels, in the Drop Zone
-   on the Wasteland or the South Quay on Flooded Docks.
+   on the Wasteland, the South Quay on Flooded Docks or the South Gate on The Substation.
 2. **Scavenge** the map: 20 crates per map. Better zones mean better loot and meaner
    machines. Weapon cases hand out a Longbolt, Scrap Cannon or Arc Carbine.
    With both slots full, the weapon you are holding is left on the ground in its place.
@@ -85,7 +92,7 @@ node -e "global.window={};require('./js/audio.js');console.log(window.Sound.vali
    halves bullet damage, so circle behind it and shoot the glowing core on its back, or
    use a Longbolt, which ignores plating. Fire and lightning ignore it too.
 4. **Call the elevator** on the striped pad marked on your minimap (top-right ARC
-   Foundry on the Wasteland, top-right Cargo Terminal on Flooded Docks). Hold out
+   Foundry on the Wasteland, top-right Cargo Terminal on Flooded Docks, top-left Control Block on The Substation). Hold out
    for the 24 second countdown while reinforcements drop in, up to three at a time.
 5. **Extract**: once the elevator reads READY, stand on the pad to board.
    Your haul moves to your stash, along with the guns and gear you are carrying.
@@ -106,7 +113,7 @@ Choose what to start with on the **Loadout** screen. It has four slots:
 - **One key** from your stash. A Foundry Key opens a vault crate (see below).
   A packed key isn't sold by the stash screen, and it comes back with you if you extract.
 
-Each map has one locked **vault crate** (purple with gold bands). Opening it uses up a
+The Wasteland and Flooded Docks each have one locked **vault crate** (purple with gold bands). Opening it uses up a
 Foundry Key, either the one in your loadout or one looted in that raid, and gives you an
 Arc Carbine or Scrap Cannon (a Longbolt if you carry both), two Machine Cores, two Arc
 Alloys, three Molotovs, three Volt Grenades and ammo. The vaults are in the ARC

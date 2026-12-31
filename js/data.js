@@ -413,6 +413,133 @@
       pad: { x: 46, y: 4.5 },
       padTile: { x0: 44, y0: 3, x1: 47, y1: 5 },
     },
+    {
+      id: 'substation',
+      name: 'THE SUBSTATION',
+      sub: 'LIVE GRID // HIGH RISK',
+      mapW: 50,
+      mapH: 34,
+      rows: [
+        'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr', // 0
+        'r..,.,,.......,......,.....,..,.,.......,..,.....r', // 1
+        'r..HHHHHHHHHHHHHH,,........,..~~~~~~~==~~~~~~~~.,r', // 2
+        'r..H=======H====H...........t.~~~~~~~==~~~~~~~~..r', // 3
+        'r..H=xxxx==H=p==H...,r.....,,.~~~~~~~==~~~~~~~~,.r', // 4
+        'r..H=xxxx==H====H.,...........~~~~~~pfff~~~~~~~,.r', // 5
+        'r..H=xxxx========....,...,....~~~~~~ffff~~~~~~~..r', // 6
+        'r..H=============.......,t..tt~~~~~~fffp~~~~~~~..r', // 7
+        'r..H============H.............~~~~~~~==~~~~~~~~..r', // 8
+        'r..H=========p==H.............~~~~~~~==~~~~~~~~..r', // 9
+        'r..H============H.,........,..~~~~~~~==~~~~~~~~..r', // 10
+        'r,.HHHHHH==HHHHHH.............~~~~~~~==~~~~~~~~..r', // 11
+        'r.::::::::::::::::::::::::::::::::::::::::::::::.r', // 12
+        'r.::::::::::::::::::::::::::::::::::::::::::::::.r', // 13
+        'r......rfffffffffffffffffffffffffffffffffff...,.rr', // 14
+        'r...,t,.fffffffffffffffffffffffffffffffffff......r', // 15
+        'r....,..ffffpfffffffpfffffffpHHH=HHHpffffff..,t..r', // 16
+        'r,......fffffffffffffffffffffHp====Hfffffff....,,r', // 17
+        'r.....,.ffffpfffffffpfffffffpH====pHpffffff......r', // 18
+        'r..,....fffffffffffffffffffffHHH=HHHffffffft...,,r', // 19
+        'r..,..,,ffffpfffffffpfffffffpfffffffpffffff...,,.r', // 20
+        'rr....t,fffffffffffffffffffffffffffffffffff,,..,.r', // 21
+        'r..................,H...r.,.r...Hr.,..::...,.r,..r', // 22
+        'r..,.,,.t.r..,,.............,......,..::.......,.r', // 23
+        'r.......,...,..t.,.......,.,.....t....::.,....,,.r', // 24
+        'r.rccc...ccc...cc.....,.......r..fffff::fffffff..r', // 25
+        'r,..r......t.,..,.....~~~=~~~,,,.fffffffffffffft.r', // 26
+        'r..,.,..........,.....~~~=~~~....cfffffffffffff..r', // 27
+        'r.r,cccc...ccc.,cct,..~~~=~~~..,,cfffffffffffff..r', // 28
+        'r,......,,,,,.,....,,.~~~=~~~....ffffffffffffff,.r', // 29
+        'r......,.........,,...~~~=~~~....ffffffffffffff..r', // 30
+        'r..ccccc.,..cccc.....,.,.....t...ffffffffffffff..r', // 31
+        'r...,....,...........,..t...t........,...........r', // 32
+        'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr', // 33
+      ],
+      spawn: { x: 40.5, y: 29.5 },
+      crates: [
+        // South Gate
+        { x: 42, y: 30, tier: 1, kind: 'supply' },
+        { x: 45, y: 28, tier: 1, kind: 'supply' },
+        // Storage Depot
+        { x: 5, y: 26, tier: 2, kind: 'supply' },
+        { x: 13, y: 26, tier: 2, kind: 'supply' },
+        { x: 6, y: 29, tier: 2, kind: 'supply' },
+        { x: 14, y: 29, tier: 2, kind: 'supply' },
+        { x: 9, y: 32, tier: 1, kind: 'supply' },
+        { x: 18, y: 24, tier: 1, kind: 'supply' },
+        // Switchyard
+        { x: 10, y: 15, tier: 2, kind: 'supply' },
+        { x: 17, y: 17, tier: 2, kind: 'supply' },
+        { x: 24, y: 15, tier: 2, kind: 'supply' },
+        { x: 38, y: 19, tier: 2, kind: 'supply' },
+        { x: 26, y: 21, tier: 2, kind: 'weapon' },
+        { x: 33, y: 17, tier: 2, kind: 'weapon' },
+        // North road
+        { x: 24, y: 10, tier: 2, kind: 'supply' },
+        // Coolant Basin
+        { x: 47, y: 7, tier: 3, kind: 'supply' },
+        { x: 37, y: 5, tier: 3, kind: 'supply' },
+        { x: 38, y: 6, tier: 3, kind: 'weapon' },
+        // Control Block
+        { x: 12, y: 5, tier: 3, kind: 'supply' },
+        { x: 14, y: 9, tier: 3, kind: 'weapon' },
+      ],
+      enemySpawns: [
+        // South Gate
+        { type: 'scrapper', x: 36, y: 30 },
+        { type: 'scrapper', x: 34, y: 29 },
+        { type: 'wasp', x: 38, y: 26 },
+        // Storage Depot
+        { type: 'scrapper', x: 4, y: 24 },
+        { type: 'scrapper', x: 8, y: 27 },
+        { type: 'scrapper', x: 12, y: 30 },
+        { type: 'wasp', x: 10, y: 24 },
+        { type: 'scrapper', x: 16, y: 26 },
+        { type: 'wasp', x: 7, y: 32 },
+        // Switchyard
+        { type: 'scrapper', x: 12, y: 17 },
+        { type: 'scrapper', x: 21, y: 17 },
+        { type: 'scrapper', x: 28, y: 19 },
+        { type: 'scrapper', x: 37, y: 20 },
+        { type: 'wasp', x: 24, y: 19 },
+        { type: 'wasp', x: 32, y: 15 },
+        { type: 'sentinel', x: 18, y: 20 },
+        { type: 'sentinel', x: 37, y: 17 },
+        { type: 'wasp', x: 40, y: 15 },
+        // North road and basin
+        { type: 'wasp', x: 33, y: 12 },
+        { type: 'wasp', x: 42, y: 12 },
+        { type: 'scrapper', x: 26, y: 12 },
+        { type: 'wasp', x: 41, y: 7 },
+        { type: 'wasp', x: 34, y: 6 },
+        // Control Block
+        { type: 'sentinel', x: 11, y: 8 },
+        { type: 'sentinel', x: 14, y: 7 },
+        { type: 'scrapper', x: 12, y: 7 },
+        { type: 'scrapper', x: 20, y: 12 },
+        { type: 'wasp', x: 27, y: 7 },
+        // Outside the block
+        { type: 'scrapper', x: 44, y: 12 },
+        { type: 'wasp', x: 21, y: 14 },
+        { type: 'scrapper', x: 6, y: 19 },
+        { type: 'wasp', x: 14, y: 22 },
+      ],
+      // Reinforcements that arrive once the lift is called in the control block.
+      waveSpawns: [
+        { x: 4, y: 12 }, { x: 9, y: 13 }, { x: 14, y: 12 }, { x: 20, y: 12 },
+        { x: 24, y: 13 }, { x: 13, y: 3 }, { x: 14, y: 8 }, { x: 11, y: 9 },
+        { x: 4, y: 9 }, { x: 15, y: 3 }, { x: 17, y: 7 }, { x: 16, y: 13 },
+      ],
+      zones: [
+        { id: 'control', name: 'CONTROL BLOCK', x0: 1, y0: 1, x1: 20, y1: 11, sub: 'FREIGHT LIFT // EXTRACT' },
+        { id: 'coolant', name: 'COOLANT BASIN', x0: 21, y0: 1, x1: 48, y1: 11, sub: 'ISLAND CACHE // WASPS' },
+        { id: 'switch', name: 'SWITCHYARD', x0: 5, y0: 12, x1: 45, y1: 21, sub: 'HIGH RISK // SCRAPPER NESTS' },
+        { id: 'depot', name: 'STORAGE DEPOT', x0: 1, y0: 22, x1: 19, y1: 32, sub: 'GOOD LOOT // TIGHT LANES' },
+        { id: 'gate', name: 'SOUTH GATE', x0: 20, y0: 22, x1: 48, y1: 32, sub: "DROP ZONE // DON'T LOOK BACK" },
+      ],
+      pad: { x: 6.5, y: 5 },
+      padTile: { x0: 5, y0: 4, x1: 8, y1: 6 },
+    },
   ];
 
   const ELEVATOR_TIME = 24;
