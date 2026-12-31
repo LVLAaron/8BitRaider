@@ -102,6 +102,17 @@
     ] },
   ];
 
+  // Weapon mastery: tiers bought with salvage for a gun you own. Each level adds
+  // dmg (share of the base damage), mag (extra rounds) and reload (share of the reload time,
+  // negative is faster). Costs are per level, cheapest first.
+  const MASTERY_MAX = 5;
+  const MASTERY = {
+    smg: { costs: [220, 460, 820, 1400, 2300], dmg: 0.06, mag: 2, reload: -0.05 },
+    rifle: { costs: [260, 540, 960, 1600, 2600], dmg: 0.08, mag: 0, reload: -0.07 },
+    shotgun: { costs: [280, 580, 1020, 1700, 2700], dmg: 0.05, mag: 0, reload: -0.06 },
+    carbine: { costs: [320, 660, 1150, 1900, 3000], dmg: 0.07, mag: 2, reload: -0.06 },
+  };
+
   // Scale spare ammo for every weapon (starting SMG, weapon cases and ammo pickup limits).
   for (const id of WEAPON_IDS) {
     WEAPONS[id].reserve *= START_AMMO_MULT;
@@ -547,7 +558,7 @@
   const WAVES = { first: 2, every: 6.5, maxAlive: 3, maxSentinels: 1 };
 
   window.GameData = {
-    VIEW_W, VIEW_H, RES, TILE, PLAYER_HP_MULT, START_AMMO_MULT, PAL, WEAPONS, WEAPON_IDS, FREE_WEAPON, GEAR_SLOTS, THROWABLES, VAULT, UPGRADES, ITEMS, ENEMY_DEFS,
+    VIEW_W, VIEW_H, RES, TILE, PLAYER_HP_MULT, START_AMMO_MULT, PAL, WEAPONS, WEAPON_IDS, FREE_WEAPON, MASTERY_MAX, MASTERY, GEAR_SLOTS, THROWABLES, VAULT, UPGRADES, ITEMS, ENEMY_DEFS,
     MAPS, ELEVATOR_TIME, WAVES, PLAYER_SPEED,
   };
 })();

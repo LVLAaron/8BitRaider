@@ -127,6 +127,12 @@ seconds, jumps to up to four more nearby, and leaves the ground electrified for 
 
 Throwables you loot can be used right away; any left over go to your stash when you extract.
 
+Every gun you own can also be leveled up on the **Loadout** screen (`U`, or click the
+mastery strip). Five tiers per gun, bought with salvage; each tier adds damage, magazine
+size and reload speed for that gun only, and the stats on the screen already include the
+tier you own. Mastery belongs to the gun, not the copy, so it applies to one you pick up
+mid-raid too.
+
 Spend salvage in the **Workshop** on permanent upgrades to Armor Plating,
 Weapon Tuning and Scavenger Rig, each with three levels.
 

@@ -163,7 +163,7 @@
         p.reloadTimer -= dt;
         if (p.reloadTimer <= 0) {
           const w = p.weapons[p.slot], def = WEAPONS[w.id];
-          const need = def.mag - w.mag;
+          const need = (w.magMax || def.mag) - w.mag;
           const take = Math.min(need, w.reserve);
           w.mag += take;
           w.reserve -= take;
@@ -208,7 +208,7 @@
         r.bullets.push({
           x: p.x + Math.cos(base) * def.muzzle, y: p.y + Math.sin(base) * def.muzzle,
           vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-          dmg: def.dmg * p.dmgMult, remaining: def.range, maxRange: def.range,
+          dmg: def.dmg * p.dmgMult * (w.dmgMul || 1), remaining: def.range, maxRange: def.range,
           color: def.bulletColor, pierce: def.pierce, ignorePlate: !!def.ignorePlate, hitIds: [], defId: def.id,
         });
       }
@@ -241,10 +241,10 @@
       const p = this.raid.player;
       if (p.reloading || p.dead) return;
       const w = p.weapons[p.slot], def = WEAPONS[w.id];
-      if (w.mag >= def.mag || w.reserve <= 0) return;
+      if (w.mag >= (w.magMax || def.mag) || w.reserve <= 0) return;
       p.reloading = true;
-      p.reloadTimer = def.reload;
-      p.reloadTotal = def.reload;
+      p.reloadTimer = def.reload * (w.reloadMul || 1);
+      p.reloadTotal = def.reload * (w.reloadMul || 1);
       this.audio.sfx('reload');
     },
 
@@ -474,11 +474,8 @@
       for (let i = 0; i < 2; i++) if (!p.weapons[i]) { slot = i; break; }
       let swapped = null;
       if (slot < 0) { slot = p.slot; swapped = p.weapons[slot]; }
-      p.weapons[slot] = {
-        id: wp.id,
-        mag: wp.mag == null ? def.mag : wp.mag,
-        reserve: wp.reserve == null ? Math.min(def.reserveMax, Math.round(def.reserve * 0.75)) : wp.reserve,
-      };
+      p.weapons[slot] = this.raidWeapon(wp.id, wp.mag, wp.reserve == null
+        ? Math.min(def.reserveMax, Math.round(def.reserve * 0.75)) : wp.reserve);
       p.slot = slot;
       p.reloading = false;
       p.reloadTimer = 0;
